@@ -24,14 +24,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.compare_policy import METRICS, _apply_variant, _episode, _head, _line
+from scripts.compare_policy import METRICS, _apply_variant, _head, _line, _run
 from src.util.parallel import resolve_workers
 
 
@@ -48,6 +46,11 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=None,
                         help="episode parallelism (logical cores/2 when omitted, 1 for serial)")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="keep the episodes already in --out and run only the seeds it is missing.",
+    )
     args = parser.parse_args()
     workers = resolve_workers(args.workers)
 
@@ -68,35 +71,50 @@ def main() -> None:
     if stamp and stamp != _head():
         print(f"  warning: baseline commit {stamp[:8]} differs from the current HEAD", flush=True)
 
-    started = time.monotonic()
-    print(f"  B (new): running {len(seeds)} episodes... (side A reused)", flush=True)
-    rows: list[dict[str, float]] = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(_episode, s, max_steps, True) for s in seeds]
-        for done, future in enumerate(as_completed(futures), start=1):
-            rows.append(future.result())
-            print(f"    {done}/{len(seeds)}  ({time.monotonic() - started:.0f}s)",
-                  end="\r", flush=True)
-    rows.sort(key=lambda r: r["seed"])
-    print(f"  B (new): done {time.monotonic() - started:.0f}s" + " " * 20, flush=True)
+    variant = (_apply_variant.__doc__ or "").strip().splitlines()[:1]
 
-    if args.out is not None:
+    def save(rows: list[dict[str, float]]) -> None:
+        """Write what is finished so far. Called after every episode, so a stopped run keeps its work."""
+        if args.out is None:
+            return
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(
-            json.dumps(
-                {
-                    "baseline": str(args.baseline),
-                    "episodes": args.episodes,
-                    "offset": args.offset,
-                    "max_steps": max_steps,
-                    "variant": (_apply_variant.__doc__ or "").strip().splitlines()[:1],
-                    "a": base,
-                    "b": rows,
-                },
-                indent=1,
-            ),
-            encoding="utf-8",
-        )
+        # Write then rename: a kill in the middle of a write must not leave half a file where the finished
+        # episodes used to be.
+        tmp = args.out.with_name(args.out.name + ".tmp")
+        payload = {
+            "baseline": str(args.baseline),
+            "episodes": args.episodes,
+            "offset": args.offset,
+            "max_steps": max_steps,
+            "variant": variant,
+            "a": base,
+            "b": rows,
+        }
+        tmp.write_bytes(json.dumps(payload, indent=1).encode("utf-8"))
+        tmp.replace(args.out)
+
+    have: list[dict[str, float]] = []
+    if args.resume:
+        if args.out is None:
+            raise SystemExit("--resume needs --out: there is nothing to resume from")
+        if args.out.exists():
+            saved = json.loads(args.out.read_text(encoding="utf-8"))
+            for key, want in (
+                ("baseline", str(args.baseline)),
+                ("offset", args.offset),
+                ("max_steps", max_steps),
+                ("variant", variant),
+            ):
+                if saved.get(key) != want:
+                    raise SystemExit(
+                        f"--resume: {args.out} has {key}={saved.get(key)!r} but this run has {want!r}"
+                    )
+            wanted = set(seeds)
+            have = [r for r in saved.get("b", []) if int(r["seed"]) in wanted]
+
+    rows = _run(seeds, max_steps, True, workers, label="B (new)", have=have, on_row=save)
+    save(rows)
+    if args.out is not None:
         print(f"  saved raw data: {args.out}")
 
     print(f"\nepisodes={args.episodes} max_steps={max_steps} "

@@ -211,6 +211,12 @@ and many changes actually fail here.
    It halves the compute. Discard the baseline when the policy itself changes
    (a warning appears when `baseline_commit` in the JSON differs from HEAD)
 
+   **A run can be stopped and picked up again.** With `--out`, both scripts write each episode as it
+   finishes, and `--resume` runs only the seeds that file is missing. So a long run can give the cores back
+   (the user plays the real game on this machine) and continue later instead of starting over. Resuming
+   refuses a file recorded with a different seed start, `--max-steps`, variant docstring or commit, since
+   pooling episodes across a code change measures two policies as one
+
    **Dropping at the screen is not the same as "no effect".** Discarding a change that is not significant at the default n
    is a promise that "effects too small to measure at that n are not wanted",
    not a measured refutation. **When every metric leans the same way but is not significant**,
