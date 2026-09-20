@@ -29,6 +29,7 @@ import secrets
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -109,27 +110,53 @@ def _run(
     workers: int,
     *,
     label: str,
+    have: list[dict[str, float]] | None = None,
+    on_row: Callable[[list[dict[str, float]]], None] | None = None,
 ) -> list[dict[str, float]]:
+    """Play `seeds` on one side, keeping whatever episodes `have` already holds.
+
+    `on_row` is called with the rows finished so far after every episode, so a killed or crashed run leaves
+    its finished episodes behind. Side A of an n=100 comparison is about two hours, and `--out` used to be
+    written only once both sides were done, so stopping at episode 99 left nothing at all.
+    """
     started = time.monotonic()
-    print(f"  {label}: running {len(seeds)} episodes...", flush=True)
+    rows = list(have or [])
+    done_seeds = {int(r["seed"]) for r in rows}
+    todo = [s for s in seeds if s not in done_seeds]
+    kept = len(rows)
+    if kept:
+        print(f"  {label}: {kept} episodes already saved, running {len(todo)}...", flush=True)
+    else:
+        print(f"  {label}: running {len(todo)} episodes...", flush=True)
+    if not todo:
+        return sorted(rows, key=lambda r: r["seed"])
+
+    def finished(row: dict[str, float]) -> None:
+        rows.append(row)
+        if on_row is not None:
+            on_row(sorted(rows, key=lambda r: r["seed"]))
+
     if workers <= 1:
         # With nothing to parallelize per episode, parallelize choose_x candidate evaluation instead.
         with ProcessPoolExecutor() as move_pool:
-            rows = [_episode(s, max_steps, variant, pool=move_pool) for s in seeds]
-    else:
-        rows = []
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            futures = [
-                pool.submit(_episode, s, max_steps, variant) for s in seeds
-            ]
-            for done, future in enumerate(as_completed(futures), start=1):
-                rows.append(future.result())
+            for done, s in enumerate(todo, start=1):
+                finished(_episode(s, max_steps, variant, pool=move_pool))
                 print(
-                    f"    {done}/{len(seeds)}  ({time.monotonic() - started:.0f}s)",
+                    f"    {done + kept}/{len(seeds)}  ({time.monotonic() - started:.0f}s)",
                     end="\r",
                     flush=True,
                 )
-        rows.sort(key=lambda r: r["seed"])
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_episode, s, max_steps, variant) for s in todo]
+            for done, future in enumerate(as_completed(futures), start=1):
+                finished(future.result())
+                print(
+                    f"    {done + kept}/{len(seeds)}  ({time.monotonic() - started:.0f}s)",
+                    end="\r",
+                    flush=True,
+                )
+    rows.sort(key=lambda r: r["seed"])
     print(f"  {label}: done {time.monotonic() - started:.0f}s" + " " * 20, flush=True)
     return rows
 
@@ -176,6 +203,35 @@ def _line(
     )
 
 
+def _resume_rows(
+    out: Path | None, seed: int, max_steps: int, variant: str, seeds: list[int]
+) -> tuple[list[dict[str, float]], list[dict[str, float]]]:
+    """Episodes already in `out`, refused unless they belong to the same experiment.
+
+    Pooling episodes across a code change or a different seed start would silently measure two policies as
+    one, the failure mode the `baseline_commit` warning of `compare_b_only.py` exists for.
+    """
+    if out is None:
+        raise SystemExit("--resume needs --out: there is nothing to resume from")
+    if not out.exists():
+        return [], []
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    for key, want in (("seed", seed), ("max_steps", max_steps), ("variant", variant)):
+        if saved.get(key) != want:
+            raise SystemExit(f"--resume: {out} has {key}={saved.get(key)!r} but this run has {want!r}")
+    if saved.get("baseline_commit") != _head():
+        raise SystemExit(
+            f"--resume: {out} was recorded at {saved.get('baseline_commit')} and HEAD is {_head()}."
+            " Resuming across a code change pools two policies into one comparison."
+        )
+    wanted = set(seeds)
+    kept = [[r for r in saved.get(side, []) if int(r["seed"]) in wanted] for side in ("a", "b")]
+    dropped = len(saved.get("a", [])) + len(saved.get("b", [])) - len(kept[0]) - len(kept[1])
+    if dropped:
+        print(f"  --resume: ignoring {dropped} saved episodes outside this seed range")
+    return kept[0], kept[1]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--episodes", type=int, default=40)
@@ -196,21 +252,30 @@ def main() -> None:
         default=None,
         help="save per-seed raw data as JSON (so metrics can be chosen again later).",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="keep the episodes already in --out and run only the seeds it is missing.",
+    )
     args = parser.parse_args()
     workers = resolve_workers(args.workers)
     seed = args.seed if args.seed is not None else secrets.randbelow(1_000_000)
 
     seeds = [seed + i for i in range(args.episodes)]
-    base = _run(seeds, args.max_steps, False, workers, label="A (base)")
-    new = _run(seeds, args.max_steps, True, workers, label="B (new) ")
+    # Docstrings are stripped by -OO, so read it assuming it may be absent. Failing here
+    # loses hours of finished raw data before it is saved.
+    variant_doc = (_apply_variant.__doc__ or "").strip().splitlines()
+    variant = variant_doc[0] if variant_doc else ""
 
-    # Save before aggregating. Raw data from a long run must not be lost to a trivial bug on the aggregation side.
-    if args.out is not None:
-        # Docstrings are stripped by -OO, so read it assuming it may be absent. Failing here
-        # loses hours of finished raw data before it is saved.
-        variant_doc = (_apply_variant.__doc__ or "").strip().splitlines()
+    def save(a_rows: list[dict[str, float]], b_rows: list[dict[str, float]]) -> None:
+        """Write what is finished so far. Called after every episode, so a stopped run keeps its work."""
+        if args.out is None:
+            return
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(
+        # Write then rename: a kill in the middle of a write must not leave half a file where the finished
+        # episodes used to be.
+        tmp = args.out.with_name(args.out.name + ".tmp")
+        tmp.write_text(
             json.dumps(
                 {
                     "seed": seed,
@@ -219,14 +284,31 @@ def main() -> None:
                     "baseline_commit": _head(),
                     "episodes": args.episodes,
                     "max_steps": args.max_steps,
-                    "variant": variant_doc[0] if variant_doc else "",
-                    "a": base,
-                    "b": new,
+                    "variant": variant,
+                    "a": a_rows,
+                    "b": b_rows,
                 },
                 indent=1,
             ),
             encoding="utf-8",
         )
+        tmp.replace(args.out)
+
+    have_a, have_b = (
+        _resume_rows(args.out, seed, args.max_steps, variant, seeds)
+        if args.resume
+        else ([], [])
+    )
+    base = _run(
+        seeds, args.max_steps, False, workers,
+        label="A (base)", have=have_a, on_row=lambda rows: save(rows, have_b),
+    )
+    new = _run(
+        seeds, args.max_steps, True, workers,
+        label="B (new) ", have=have_b, on_row=lambda rows: save(base, rows),
+    )
+    save(base, new)
+    if args.out is not None:
         print(f"  saved raw data: {args.out}")
 
     print(
