@@ -22,7 +22,7 @@ by the route its own section names.
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
-| Refund size order on a drop that fills an existing next rung | **Dropped.** Score null at n=100, and `early_score` / `early_crown` are significantly negative. A fullness gate is the part left open | [link](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) |
+| Refund size order on a drop that fills an existing next rung, gated on fullness or not | **Closed.** Ungated: null at n=100 with `early_score` / `early_crown` significantly negative. Gated at 10 fruits: the early game comes out identical to the last digit and score is still null (+0.7%, t=0.29, n=100). Required n ~4500, decided against | [link](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) |
 | Vertical size order / stage gate / trapped-fruit penalty | **Reverted** | [link](#vertical-size-order-stage-gate-trapped-fruit-penalty-2026-08-18-reverted) |
 | Decide perch acceptance by "orange or bigger" | **Rejected** | [link](#deciding-perch-acceptance-by-orange-or-bigger-2026-08-20-rejected) |
 | `bumpiness` / `big fruits not close enough` / `packed_small_side_penalty` / `bury_block` | **Retired**, each after its own A/B | [bump](#retired-bumpiness-height-variance-2026-08-21), [big](#retired-big-fruits-not-close-enough-2026-08-21), [packed](#retired-packed_small_side_penalty-2026-08-19), [block](#bury_block-was-retired-2026-08-18) |
@@ -50,7 +50,7 @@ by the route its own section names.
 - [Measured and dropped: third-ply expectation](#measured-and-dropped-third-ply-expectation-2026-09-11) ← a deeper search only reshuffles inside the band
 - [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) ← **do not propose 16/8 again**; what would reopen it is written there
 - [Settled: the tie band really is indifferent](#settled-the-tie-band-really-is-indifferent-2026-08-19) ← the dead end of weight tuning
-- [Refunding size order on a drop that fills a next rung](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) ← **dropped**; the definition error is real but fixing it ungated costs the early game
+- [Refunding size order on a drop that fills a next rung](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) ← **closed**; the definition error is real, the fullness gate removes the early cost exactly, and score still does not move
 - [What decides size-order breaks](#measured-what-decides-size-order-breaks-2026-09-14) ← big filters, not ties, break the order; **adopted y-aware valleys + size order 6.0 (+6.3%)**
 - [Aim error costs a fifth of the score](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15) ← the error costs 20%; `AIM_SPREAD` wins part of it back but **stays off by decision** (play is exact)
 - [Candidate spacing and the merge window](#candidate-spacing-and-the-merge-window-2026-08-22) ← a case where candidate generation, not weights, was the cause
@@ -1244,6 +1244,33 @@ came out at the recorded 10.2% / held 8.2% / next 2.0%, so the screen reproduces
   rule cannot move by construction here, and whatever the A/B reads comes from move 60 on. This is the cheap
   deterministic check that a played-out comparison cannot give: it separates "the gate changed the move" from
   "the boards diverged"
+
+**Measured and closed: the gate works and the score does not move (n=100, 2026-09-20).** `compare_b_only.py`,
+side A `baseline_yvso6_n100.json` (the rule cut), cap 400, 0 truncated, 2 hours at `--workers 8`.
+
+| Metric | A (no rule) | B (gated at 10) | delta | t | 95% CI |
+|---|---|---|---|---|---|
+| score | 2620.1 | 2637.9 | +0.7% | 0.29 | [-103.5, +139.1] |
+| steps | 258.2 | 259.1 | +0.4% | 0.19 | |
+| merges | 237.3 | 238.5 | +0.5% | 0.23 | |
+| cascades | 26.44 | 26.83 | +1.5% | 0.59 | |
+| max_type | 9.54 | 9.59 | +0.5% | 0.76 | |
+| **early_score** | 248.57 | 248.57 | **+0.0%** | - | [+0.0, +0.0] |
+| **early_crown** | 351.9 | 351.9 | **+0.0%** | - | [+0.0, +0.0] |
+
+win/loss 48/52. SD of the paired difference 611.4.
+
+- **The gate did exactly what it was built to do.** Both early metrics are identical to the last digit, not merely
+  insignificant, which is the trace's prediction met exactly. The mechanism claim was right
+- **And the score still does not move.** The ungated rule read +1.8% (t=0.64) with the early game significantly
+  negative; removing that damage leaves +0.7% (t=0.29). So the early damage was not holding back a real gain --
+  there was no gain to hold back
+- **Required n decided, not shelved.** For the observed +17.8 points at SD 611 it is about **4500 episodes**.
+  Decided against: the direction is not even consistent (win/loss 48/52), and at this size the question is
+  whether the rule is worth anything, not whether it is worth a little
+- **Not adopted, and the line is closed.** The definition error is real (size order charges a fruit for filling
+  the one hollow that keeps the board alive), it was fixed cleanly, the fix changes 24.5% of late positions'
+  picks, and it is worth nothing measurable. Branch `rung-refund-gate`, kept unmerged
 
 **Trap: the branch this section calls "kept unmerged" was not kept.** Its ref was gone; the commits survived only
 in the reflog (`git reflog | grep rung`) and were recovered onto `rung-refund-gate`. If a section says a branch is
