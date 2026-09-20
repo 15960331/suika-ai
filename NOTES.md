@@ -803,6 +803,35 @@ is, and no screen in this repo looked at one before.
 - **Escape does not predict sign, only size.** 16.2% and 7.3% escape on the same term, one direction each, and
   both land inside the noise. Escape remains a necessary condition and nothing more
 
+**Measured: cutting `foreign_aim` costs nothing in score and 6.5% of the early crown (n=100, 2026-09-20).**
+The removal half of the question, never measured before (the 2026-08-21 night covered five other terms).
+`FOREIGN_AIM_WEIGHT` 100 -> 0, same protocol and seeds as the two thresholds.
+
+| Metric | A (kept) | B (cut) | delta | t | 95% CI |
+|---|---|---|---|---|---|
+| score | 2620.1 | 2635.1 | +0.6% | 0.22 | [-119.6, +149.5] |
+| steps | 258.2 | 259.8 | +0.6% | 0.28 | |
+| merges | 237.3 | 239.2 | +0.8% | 0.32 | |
+| cascades | 26.44 | 26.94 | +1.9% | 0.62 | |
+| early_score | 248.6 | 251.5 | +1.2% | 1.49 | |
+| **early_crown** | **351.9** | **329.0** | **-6.5%** | **-6.96** | **[-29.4, -16.3]** |
+
+**win/loss 50/50 exactly.**
+
+- **The term does what it was written to do, and it buys no score.** Cutting it makes the pile stand
+  significantly taller by move 30 -- t=-6.96, far the largest effect any metric showed in a night of A/Bs --
+  while score, steps, merges and cascades all lean *positive* and the head-to-head is a dead tie. A 32.1% band
+  escape, the largest in the repo, lands exactly on zero
+- **This is the cleanest case yet of a structural metric that does not carry score.** The repo already says not
+  to choose weights by home-made structural metrics
+  (→[How to measure](#how-to-measure-traps-we-keep-stepping-in)); here a term visibly flattens the early board,
+  by a margin no score effect ever reaches, and the score does not care
+- **Not removed.** Null is not "better", the protocol rejects changes that do not reach significance, and a
+  taller early pile is exactly the state that an aim error would punish
+  (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)), which this exact-aim sim cannot
+  see. **What would settle it**: rerun this variant with `sim_env.AIM_NOISE_PX` on both sides. If the score
+  stays flat under error too, the term is dead weight and the policy can lose a rule
+
 ### Split composite terms into sub-terms (2026-08-21)
 
 Of the 7 terms in the table above, `size_order` and `big_layout` are **sums of two rules of different nature**,
