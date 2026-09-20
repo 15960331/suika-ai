@@ -18,7 +18,7 @@ by the route its own section names.
 | Add a learned V to `choose_x` | **Null** at n=150 | [link](#measured-adding-v-to-choose_x-does-not-move-score-n150-2026-09-12) |
 | Predict how a game ends | **Cannot.** The cheap screens are exhausted | [link](#settled-how-a-game-ends-cannot-be-predicted-the-cheap-screens-are-exhausted-2026-08-30) |
 | Tune an existing penalty weight (raise or cut a multiplier) | **Closed.** No nonzero multiplier escapes the band more than ~12%, and the four highest were A/B'd at n=50 with nothing significant and three leaning negative | [link](#remeasured-through-the-two-ply-decision-2026-09-14) |
-| Retire `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` | **Keep.** Each was cut and A/B'd; none deserved retirement. **The other terms were never cut** (`bury`, `bury_lone`, `perch`, `pit`, `foreign_aim`, `merge_big_side`, `corner_pocket`), so removing one of those is an open question, not a closed one | [link](#measured-one-night-of-ab-runs-2026-08-21) |
+| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). **`bury_lone`, `perch`, `pit` and `corner_pocket` have still never been cut** | [five](#measured-one-night-of-ab-runs-2026-08-21), [three](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
@@ -834,10 +834,17 @@ The removal half of the question, never measured before (the 2026-08-21 night co
   (**running as of 2026-09-20, +-10px on both sides, n=100 with both sides played because the saved baseline
   is exact-aim**; result goes here)
 
-**Measured: cutting `merge_big_side` (n=100, 2026-09-20).** The other never-cut filter, 14.8% band escape.
-score 2620.1 -> 2593.4 (**-1.0%**, t=-0.42, CI [-152.8, +99.3]), steps -1.0%, merges -1.1%, cascades -1.7%,
-early_crown -0.4%, win/loss 50/49/1. **Null, leaning negative on every metric, so it keeps its place** by the
-same reading as the five terms cut in 2026-08-21.
+**Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
+side A `baseline_yvso6_n100.json`.
+
+| Cut | band escape | score | t | other |
+|---|---|---|---|---|
+| `merge_big_side` (0.5 -> 0) | 14.8% | 2620.1 -> 2593.4 (-1.0%) | -0.42 | steps -1.0%, merges -1.1%, cascades -1.7%, win/loss 50/49/1 |
+| `bury` (20 -> 0) | 8.9% | 2620.1 -> 2598.6 (-0.8%) | -0.32 | steps -0.8%, merges -0.8%, cascades -0.7%, `early_score` identical, win/loss 50/50 |
+
+**Both null and leaning negative on every metric, so both keep their place** by the same reading as the five
+terms cut in 2026-08-21. `bury`'s `early_score` comes out identical to the last digit, so the term does nothing
+in the first 30 moves at all. **Still never cut: `bury_lone`, `perch`, `pit`, `corner_pocket`.**
 
 ### Split composite terms into sub-terms (2026-08-21)
 
