@@ -57,6 +57,12 @@ class Position:
     replies: list[list[tuple[float, Parts]] | None]  # per held candidate; None for dying ones
     has_next: bool
     teacher: int  # index into held chosen by choose_x
+    # How full the board was before the drop. A term that is a share of one fruit's contribution is strongest
+    # where there are fewest fruits, so a gate on fullness has to be readable from the cache; recollecting to
+    # try another threshold costs the whole collection
+    # (NOTES 'Terms divided by an average thin out as the board fills').
+    fruits: int
+    crown: float  # y of the highest fruit's top, as `reward.is_lost` reads it (y points down)
 
 
 def _position(obs: Observation, seed: int, step: int) -> Position | None:
@@ -100,7 +106,10 @@ def _position(obs: Observation, seed: int, step: int) -> Position | None:
                 raise SystemExit(f"next breakdown does not match eval: {rows[0][0]} != {ref}")
         replies.append(rows)
 
-    pos = Position(seed, step, held, replies, obs.next_type is not None, -1)
+    crown = min(f.y - f.radius for f in obs.fruits)
+    pos = Position(
+        seed, step, held, replies, obs.next_type is not None, -1, len(obs.fruits), crown
+    )
     pick = _choose(pos, "score", 1.0, "both")
     xs = [hx for _e, hx, _a, _s in ranked]
     if pick is None or xs[pick] != x:
@@ -173,6 +182,10 @@ def main() -> None:
     )
 
     n = len(table)
+    # A cache from before the fullness columns unpickles without them, and the fields have no defaults, so
+    # this says which it is instead of failing deep in the sweep.
+    if table and not hasattr(table[0], "fruits"):
+        raise SystemExit(f"{args.positions} predates the fullness columns; collect into a new path")
     late = sum(1 for p in table if p.step >= LATE_STEP)
     bands = []
     for p in table:
