@@ -18,7 +18,7 @@ by the route its own section names.
 | Add a learned V to `choose_x` | **Null** at n=150 | [link](#measured-adding-v-to-choose_x-does-not-move-score-n150-2026-09-12) |
 | Predict how a game ends | **Cannot.** The cheap screens are exhausted | [link](#settled-how-a-game-ends-cannot-be-predicted-the-cheap-screens-are-exhausted-2026-08-30) |
 | Tune an existing penalty weight (raise or cut a multiplier) | **Closed.** No nonzero multiplier escapes the band more than ~12%, and the four highest were A/B'd at n=50 with nothing significant and three leaning negative | [link](#remeasured-through-the-two-ply-decision-2026-09-14) |
-| Retire an existing term to simplify | **All of them earn their place.** Every term was cut and measured in turn | [link](#measured-one-night-of-ab-runs-2026-08-21) |
+| Retire `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` | **Keep.** Each was cut and A/B'd; none deserved retirement. **The other terms were never cut** (`bury`, `bury_lone`, `perch`, `pit`, `foreign_aim`, `merge_big_side`, `corner_pocket`), so removing one of those is an open question, not a closed one | [link](#measured-one-night-of-ab-runs-2026-08-21) |
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
@@ -1455,7 +1455,13 @@ max_type −0.6%, every metric in the same direction. **The decision to keep it 
 
 ### Measured: one night of A/B runs (2026-08-21)
 
-Every existing term was cut and measured in turn. **Not one deserved retirement.**
+Five terms were cut and measured in turn. **Not one deserved retirement.**
+
+**This is five terms, not every term (corrected 2026-09-20).** The table below is the whole list, and it was
+read for years as "every term has been cut", which is what kept
+[cutting `foreign_aim`](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) off the table although
+that term escapes the two-ply band 32.1% when cut, three times anything else. `bury`, `bury_lone`, `perch`,
+`pit`, `merge_big_side` and `corner_pocket` have never been cut either.
 
 | Variant | What it did | n | score | t | Verdict |
 |---|---|---|---|---|---|
