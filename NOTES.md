@@ -829,10 +829,34 @@ The removal half of the question, never measured before (the 2026-08-21 night co
 - **Not removed.** Null is not "better", the protocol rejects changes that do not reach significance, and a
   taller early pile is exactly the state that an aim error would punish
   (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)), which this exact-aim sim cannot
-  see. **What would settle it**: rerun this variant with `sim_env.AIM_NOISE_PX` on both sides. If the score
-  stays flat under error too, the term is dead weight and the policy can lose a rule
-  (**running as of 2026-09-20, +-10px on both sides, n=100 with both sides played because the saved baseline
-  is exact-aim**; result goes here)
+  see
+
+**Measured: under a +-10px release error the same cut costs 5.6% (n=100, 2026-09-21).** Both sides get the
+error, so this is the arena and not the variant (`compare_policy.py --seed 322399`, both sides played because
+the saved baseline is exact-aim).
+
+| Metric | A (kept) | B (cut) | delta | t |
+|---|---|---|---|---|
+| score | 2107.9 | 1989.7 | **-5.6%** | -1.92 |
+| merges | 193.4 | 183.2 | -5.3% | -1.98 |
+| cascades | 20.66 | 19.26 | -6.8% | -1.93 |
+| steps | 216.1 | 206.7 | -4.4% | -1.88 |
+| early_score | 229.5 | 223.0 | -2.8% | -1.69 |
+
+win/loss 44/56, score CI [-240.4, +4.1], required n 146.
+
+- **The sign flips with the arena.** The same cut reads +0.6% with a 50/50 head-to-head in the exact sim and
+  -5.6% with every metric negative under the error. **A term can be worth nothing in the exact sim and several
+  percent in the arena live play is closer to**, which is the first measured case of the exact sim
+  underestimating a term rather than merely being noisy
+- **Every weight in this policy was tuned in the exact sim** (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)),
+  so this is not only about `foreign_aim`: any term whose job is to keep the board tidy against imprecision is
+  measured in the one arena where imprecision does not exist. The other cuts measured null on 2026-09-20
+  (`merge_big_side`, `bury`) were exact-aim only
+- **Not significant at n=100**, and the decision was written before running rather than after: a replication
+  band of n=50 on fresh seeds (322499) is being run, and the pooled n=150 is reported whichever way it lands.
+  This is the [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) shape -- a required n that was written down
+  and not run once already cost a real effect -- and not "keep adding n until it turns significant"
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
 side A `baseline_yvso6_n100.json`.
