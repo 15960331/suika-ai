@@ -831,6 +831,13 @@ The removal half of the question, never measured before (the 2026-08-21 night co
   (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)), which this exact-aim sim cannot
   see. **What would settle it**: rerun this variant with `sim_env.AIM_NOISE_PX` on both sides. If the score
   stays flat under error too, the term is dead weight and the policy can lose a rule
+  (**running as of 2026-09-20, +-10px on both sides, n=100 with both sides played because the saved baseline
+  is exact-aim**; result goes here)
+
+**Measured: cutting `merge_big_side` (n=100, 2026-09-20).** The other never-cut filter, 14.8% band escape.
+score 2620.1 -> 2593.4 (**-1.0%**, t=-0.42, CI [-152.8, +99.3]), steps -1.0%, merges -1.1%, cascades -1.7%,
+early_crown -0.4%, win/loss 50/49/1. **Null, leaning negative on every metric, so it keeps its place** by the
+same reading as the five terms cut in 2026-08-21.
 
 ### Split composite terms into sub-terms (2026-08-21)
 
