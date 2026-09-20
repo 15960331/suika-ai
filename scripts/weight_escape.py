@@ -32,6 +32,7 @@ if __package__ in (None, ""):
 from scripts import _positions
 from scripts._bootstrap import ROOT
 from scripts.band_escape import SWEEP_KEYS, _components, _held_components
+from src import penalties as pen
 from src import policy as pol
 from src.observe import Observation, clamp_drop_x
 from src.policy import choose_x
@@ -57,6 +58,17 @@ class Position:
     replies: list[list[tuple[float, Parts]] | None]  # per held candidate; None for dying ones
     has_next: bool
     teacher: int  # index into held chosen by choose_x
+    # How full the board was before the drop. A term that is a share of one fruit's contribution is strongest
+    # where there are fewest fruits, so a gate on fullness has to be readable from the cache; recollecting to
+    # try another threshold costs the whole collection
+    # (NOTES 'Terms divided by an average thin out as the board fills').
+    fruits: int
+    crown: float  # y of the highest fruit's top, as `reward.is_lost` reads it (y points down)
+    # What `foreign_aim`'s condition reads per held candidate (`penalties.foreign_aim_geometry`), so the
+    # threshold it is compared against can be swept from the cache. Cutting that term moves 30% of picks out
+    # of the band while no multiplier moves 3%, so only its definition is left to measure, and a multiplier
+    # sweep cannot see a definition (NOTES 'Remeasured through the two-ply decision').
+    aim: list[tuple[float, bool] | None]
 
 
 def _position(obs: Observation, seed: int, step: int) -> Position | None:
@@ -100,7 +112,13 @@ def _position(obs: Observation, seed: int, step: int) -> Position | None:
                 raise SystemExit(f"next breakdown does not match eval: {rows[0][0]} != {ref}")
         replies.append(rows)
 
-    pos = Position(seed, step, held, replies, obs.next_type is not None, -1)
+    crown = min(f.y - f.radius for f in obs.fruits)
+    aim = [
+        pen.foreign_aim_geometry(before, hx, obs.held_type, held_r) for _e, hx, _a, _s in ranked
+    ]
+    pos = Position(
+        seed, step, held, replies, obs.next_type is not None, -1, len(obs.fruits), crown, aim
+    )
     pick = _choose(pos, "score", 1.0, "both")
     xs = [hx for _e, hx, _a, _s in ranked]
     if pick is None or xs[pick] != x:
@@ -173,6 +191,10 @@ def main() -> None:
     )
 
     n = len(table)
+    # A cache from before these columns unpickles without them and the fields have no defaults, so this
+    # says which it is instead of failing deep in a sweep that reads one.
+    if table and not (hasattr(table[0], "fruits") and hasattr(table[0], "aim")):
+        raise SystemExit(f"{args.positions} predates the fullness or aim columns; collect into a new path")
     late = sum(1 for p in table if p.step >= LATE_STEP)
     bands = []
     for p in table:

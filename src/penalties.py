@@ -532,6 +532,28 @@ def _is_rung(fruit: Fruit, fruits: list[Fruit] | tuple[Fruit, ...]) -> bool:
     return min(left.type, right.type) - fruit.type <= PERCH_RUNG_MAX_GAP
 
 
+def foreign_aim_geometry(
+    fruits: list[Fruit] | tuple[Fruit, ...],
+    x: float,
+    drop_type: int,
+    held_r: float,
+) -> tuple[float, bool] | None:
+    """What `foreign_aim_penalty` reads: (offset from the center below in units of its radius, is it bigger).
+
+    None when nothing foreign is below, so no threshold can fire: the floor, a shoulder, or the same type
+    waiting to merge. The threshold and the weight stay in `foreign_aim_penalty`.
+
+    Split out so a screen can sweep `FOREIGN_AIM_CENTER_FRAC` over cached positions without running the
+    physics again. Cutting this term moves 30% of picks out of the two-ply band while no nonzero multiplier
+    moves 3%, which leaves its definition as the only part of it that can matter
+    (NOTES 'Remeasured through the two-ply decision').
+    """
+    under = _straight_fall_contact(fruits, x, held_r)
+    if under is None or under.type == drop_type:
+        return None
+    return abs(x - under.x) / under.radius, under.type > drop_type
+
+
 def foreign_aim_penalty(
     fruits: list[Fruit] | tuple[Fruit, ...],
     x: float,
@@ -542,11 +564,9 @@ def foreign_aim_penalty(
 
     0 if the fruit below is the same type (waiting to merge). Shoulder and floor landings are 0 too.
     """
-    under = _straight_fall_contact(fruits, x, held_r)
-    if under is None or under.type == drop_type:
-        return 0.0
+    geom = foreign_aim_geometry(fruits, x, drop_type, held_r)
     # If the center is off, it is not directly above. Shoulder landings are out of scope.
-    if abs(x - under.x) > under.radius * FOREIGN_AIM_CENTER_FRAC:
+    if geom is None or geom[0] > FOREIGN_AIM_CENTER_FRAC:
         return 0.0
     return FOREIGN_AIM_WEIGHT
 

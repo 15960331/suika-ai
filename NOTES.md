@@ -18,16 +18,18 @@ by the route its own section names.
 | Add a learned V to `choose_x` | **Null** at n=150 | [link](#measured-adding-v-to-choose_x-does-not-move-score-n150-2026-09-12) |
 | Predict how a game ends | **Cannot.** The cheap screens are exhausted | [link](#settled-how-a-game-ends-cannot-be-predicted-the-cheap-screens-are-exhausted-2026-08-30) |
 | Tune an existing penalty weight (raise or cut a multiplier) | **Closed.** No nonzero multiplier escapes the band more than ~12%, and the four highest were A/B'd at n=50 with nothing significant and three leaning negative | [link](#remeasured-through-the-two-ply-decision-2026-09-14) |
-| Retire an existing term to simplify | **All of them earn their place.** Every term was cut and measured in turn | [link](#measured-one-night-of-ab-runs-2026-08-21) |
+| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). **`bury_lone`, `perch`, `pit` and `corner_pocket` have still never been cut** | [five](#measured-one-night-of-ab-runs-2026-08-21), [three](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
-| Refund size order on a drop that fills an existing next rung | **Dropped.** Score null at n=100, and `early_score` / `early_crown` are significantly negative. A fullness gate is the part left open | [link](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) |
+| Refund size order on a drop that fills an existing next rung, gated on fullness or not | **Closed.** Ungated: null at n=100 with `early_score` / `early_crown` significantly negative. Gated at 10 fruits: the early game comes out identical to the last digit and score is still null (+0.7%, t=0.29, n=100). Required n ~4500, decided against | [link](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) |
 | Vertical size order / stage gate / trapped-fruit penalty | **Reverted** | [link](#vertical-size-order-stage-gate-trapped-fruit-penalty-2026-08-18-reverted) |
 | Decide perch acceptance by "orange or bigger" | **Rejected** | [link](#deciding-perch-acceptance-by-orange-or-bigger-2026-08-20-rejected) |
 | `bumpiness` / `big fruits not close enough` / `packed_small_side_penalty` / `bury_block` | **Retired**, each after its own A/B | [bump](#retired-bumpiness-height-variance-2026-08-21), [big](#retired-big-fruits-not-close-enough-2026-08-21), [packed](#retired-packed_small_side_penalty-2026-08-19), [block](#bury_block-was-retired-2026-08-18) |
-| Finer candidate spacing (`CANDIDATE_STEP` 12 -> 3) | **Reverted.** 2.2x the cost, unjudgeable at the n it was run | [link](#measured-and-reverted-candidate_step-12-3) |
+| Finer candidate spacing (`CANDIDATE_STEP` 12 -> 3) | **Reverted.** 2.2x the cost, unjudgeable at the n it was run | [link](#measured-and-reverted-candidate_step-12--3) |
 | Chase the 1-3px merge windows | **Stop.** Indistinguishable from overfitting to the sim, and a sim A/B cannot detect that | [link](#remaining-misses-the-1-3px-window-unresolved) |
+| Tune `foreign_aim`'s threshold (`FOREIGN_AIM_CENTER_FRAC` 0.20 -> 0.10 or 0.40) | **Both null** at n=100, although the threshold escapes the two-ply band 7-16%, far more than any weight. Definitions have the leverage; this one still did not pay | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
+| Cut `foreign_aim` | **Keep.** Score-null in the exact sim (+0.6%, 50/50) with the early pile 6.5% taller without it, and **-5.6% with every metric negative under a +-10px aim error**. The n=50 replication of the error arena was declared and never run | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Turn `AIM_SPREAD` on, or model the aim error | **Everything stays exact-aim** by decision; the error of live play is unmeasured | [link](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15) |
 
 **Traps in how things get measured** (these are about method, not about one rule):
@@ -50,7 +52,7 @@ by the route its own section names.
 - [Measured and dropped: third-ply expectation](#measured-and-dropped-third-ply-expectation-2026-09-11) ← a deeper search only reshuffles inside the band
 - [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) ← **do not propose 16/8 again**; what would reopen it is written there
 - [Settled: the tie band really is indifferent](#settled-the-tie-band-really-is-indifferent-2026-08-19) ← the dead end of weight tuning
-- [Refunding size order on a drop that fills a next rung](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) ← **dropped**; the definition error is real but fixing it ungated costs the early game
+- [Refunding size order on a drop that fills a next rung](#measured-and-dropped-refunding-size-order-on-a-drop-that-fills-an-existing-next-rung-2026-09-18) ← **closed**; the definition error is real, the fullness gate removes the early cost exactly, and score still does not move
 - [What decides size-order breaks](#measured-what-decides-size-order-breaks-2026-09-14) ← big filters, not ties, break the order; **adopted y-aware valleys + size order 6.0 (+6.3%)**
 - [Aim error costs a fifth of the score](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15) ← the error costs 20%; `AIM_SPREAD` wins part of it back but **stays off by decision** (play is exact)
 - [Candidate spacing and the merge window](#candidate-spacing-and-the-merge-window-2026-08-22) ← a case where candidate generation, not weights, was the cause
@@ -760,6 +762,118 @@ each weight could be swept alone.
 - The 2026-09-15 line "no nonzero multiplier reaches 12% on the current policy" was already the verdict. These
   four runs cost about five hours and confirmed it. **Read the screen ceiling before spending a night on a weight**
 
+### Measured: the foreign_aim threshold and its removal (2026-09-20)
+
+The line above says the filters' level is not tunable and **only their definition or removal can matter**.
+This is that measurement for `foreign_aim`, the term with the largest leverage in the repo (32.1% of picks
+leave the two-ply band when it is cut, against 27.8% for `size_order_pair` and under 10% for everything else).
+
+**The definition is one number**: `FOREIGN_AIM_CENTER_FRAC`, how far off the center below still counts as
+"directly above", in units of that fruit's radius. A multiplier sweep cannot see it, and recollecting per value
+costs a whole collection, so `foreign_aim_geometry` splits the geometry out of the penalty and the screen keeps
+it per candidate. Every threshold is then analytic (425 positions, seeds 910000-5, held ply; the committed
+0.20 reproduces the cached pick in all 425, which is the check that the reconstruction is right).
+
+| frac | candidates filtered | moves change | escapes the band |
+|---|---|---|---|
+| 0.00 | 2.5% | 24.9% | **24.0%** |
+| 0.10 | 10.4% | 17.2% | **16.2%** |
+| 0.15 | 14.7% | 8.2% | 7.5% |
+| **0.20 (committed)** | 17.7% | - | - |
+| 0.30 | 25.7% | 13.9% | 3.8% |
+| 0.40 | 33.4% | 26.4% | 7.3% |
+| 0.60 | 47.5% | 39.5% | 13.4% |
+| 1.00 | 69.3% | 54.1% | 26.6% |
+
+**The threshold has more leverage than any weight.** Weight tuning tops out near 12% and was mostly 5-9% when
+A/B'd; here both directions pass 7% within one step of the committed value. Definitions are where the leverage
+is, and no screen in this repo looked at one before.
+
+**Both directions are null** (`compare_b_only.py`, side A `baseline_yvso6_n100.json`, n=100 each, cap 400,
+0 truncated, ~2.5 h each at `--workers 6-8`):
+
+| Variant | escape | score | t | other |
+|---|---|---|---|---|
+| 0.20 -> 0.40 (wider) | 7.3% | 2620.1 -> 2606.1 (-0.5%) | -0.20 | `early_score` -1.1% (t=-1.66), cascades -2.4%, win/loss 52/48 |
+| 0.20 -> 0.10 (tighter) | 16.2% | 2620.1 -> 2644.6 (+0.9%) | 0.33 | cascades +2.8%, merges +0.9%, steps +0.6%, **win/loss 59/41** |
+
+- **The tighter side leans on every metric and on the head-to-head**, which is the shape that has fooled this
+  repo twice ([the 8/16 n=8 preview](#adopted-widen-the-lookahead-to-816-2026-09-05), the RL n=50 read). The
+  required n for the observed +24.4 at SD 739 is about **3500 episodes**. **Decided against, on the spot**: a
+  gain that needs 3500 games to see is not worth a second band, and the fair reading of "+0.9% at n=100" is
+  "smaller than this protocol can measure", not "positive"
+- **Escape does not predict sign, only size.** 16.2% and 7.3% escape on the same term, one direction each, and
+  both land inside the noise. Escape remains a necessary condition and nothing more
+
+**Measured: cutting `foreign_aim` costs nothing in score and 6.5% of the early crown (n=100, 2026-09-20).**
+The removal half of the question, never measured before (the 2026-08-21 night covered five other terms).
+`FOREIGN_AIM_WEIGHT` 100 -> 0, same protocol and seeds as the two thresholds.
+
+| Metric | A (kept) | B (cut) | delta | t | 95% CI |
+|---|---|---|---|---|---|
+| score | 2620.1 | 2635.1 | +0.6% | 0.22 | [-119.6, +149.5] |
+| steps | 258.2 | 259.8 | +0.6% | 0.28 | |
+| merges | 237.3 | 239.2 | +0.8% | 0.32 | |
+| cascades | 26.44 | 26.94 | +1.9% | 0.62 | |
+| early_score | 248.6 | 251.5 | +1.2% | 1.49 | |
+| **early_crown** | **351.9** | **329.0** | **-6.5%** | **-6.96** | **[-29.4, -16.3]** |
+
+**win/loss 50/50 exactly.**
+
+- **The term does what it was written to do, and it buys no score.** Cutting it makes the pile stand
+  significantly taller by move 30 -- t=-6.96, far the largest effect any metric showed in a night of A/Bs --
+  while score, steps, merges and cascades all lean *positive* and the head-to-head is a dead tie. A 32.1% band
+  escape, the largest in the repo, lands exactly on zero
+- **This is the cleanest case yet of a structural metric that does not carry score.** The repo already says not
+  to choose weights by home-made structural metrics
+  (→[How to measure](#how-to-measure-traps-we-keep-stepping-in)); here a term visibly flattens the early board,
+  by a margin no score effect ever reaches, and the score does not care
+- **Not removed.** Null is not "better", the protocol rejects changes that do not reach significance, and a
+  taller early pile is exactly the state that an aim error would punish
+  (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)), which this exact-aim sim cannot
+  see
+
+**Measured: under a +-10px release error the same cut costs 5.6% (n=100, 2026-09-21).** Both sides get the
+error, so this is the arena and not the variant (`compare_policy.py --seed 322399`, both sides played because
+the saved baseline is exact-aim).
+
+| Metric | A (kept) | B (cut) | delta | t |
+|---|---|---|---|---|
+| score | 2107.9 | 1989.7 | **-5.6%** | -1.92 |
+| merges | 193.4 | 183.2 | -5.3% | -1.98 |
+| cascades | 20.66 | 19.26 | -6.8% | -1.93 |
+| steps | 216.1 | 206.7 | -4.4% | -1.88 |
+| early_score | 229.5 | 223.0 | -2.8% | -1.69 |
+
+win/loss 44/56, score CI [-240.4, +4.1], required n 146.
+
+- **The sign flips with the arena.** The same cut reads +0.6% with a 50/50 head-to-head in the exact sim and
+  -5.6% with every metric negative under the error. **A term can be worth nothing in the exact sim and several
+  percent in the arena live play is closer to**, which is the first measured case of the exact sim
+  underestimating a term rather than merely being noisy
+- **Every weight in this policy was tuned in the exact sim** (→[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)),
+  so this is not only about `foreign_aim`: any term whose job is to keep the board tidy against imprecision is
+  measured in the one arena where imprecision does not exist. The other cuts measured null on 2026-09-20
+  (`merge_big_side`, `bury`) were exact-aim only
+- **Not significant at n=100, and the replication was declared and then not run.** The decision written before
+  running was: one band of n=50 on fresh seeds (322499), pooled to n=150, reported whichever way it lands. It
+  was started twice and stopped twice because the machine was needed, and **the old code wrote `--out` only at
+  the end, so neither attempt left anything** (that is what `--resume` was added for). So this stands where the
+  [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) case stood before it was run: **a required n written
+  down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer
+
+**Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
+side A `baseline_yvso6_n100.json`.
+
+| Cut | band escape | score | t | other |
+|---|---|---|---|---|
+| `merge_big_side` (0.5 -> 0) | 14.8% | 2620.1 -> 2593.4 (-1.0%) | -0.42 | steps -1.0%, merges -1.1%, cascades -1.7%, win/loss 50/49/1 |
+| `bury` (20 -> 0) | 8.9% | 2620.1 -> 2598.6 (-0.8%) | -0.32 | steps -0.8%, merges -0.8%, cascades -0.7%, `early_score` identical, win/loss 50/50 |
+
+**Both null and leaning negative on every metric, so both keep their place** by the same reading as the five
+terms cut in 2026-08-21. `bury`'s `early_score` comes out identical to the last digit, so the term does nothing
+in the first 30 moves at all. **Still never cut: `bury_lone`, `perch`, `pit`, `corner_pocket`.**
+
 ### Split composite terms into sub-terms (2026-08-21)
 
 Of the 7 terms in the table above, `size_order` and `big_layout` are **sums of two rules of different nature**,
@@ -1140,233 +1254,101 @@ record the decision here.
 
 ### Measured and dropped: refunding size order on a drop that fills an existing next rung (2026-09-18)
 
-Closes the definition error named in [A failing pinned test is not a screen](#a-failing-pinned-test-is-not-a-screen-2026-09-16):
-`_size_order_penalty` reads the board as a picture, so it charges a fruit for sitting on the big side even when it
-is filling the one hollow that keeps the board alive. `_pit_penalty` spares that shape (`PIT_MIN_GAP`) and so does
-`_perch_penalty` (`PERCH_RUNG_MAX_GAP`); size order was the rule still charging it.
+**Closed on 2026-09-20, gated and ungated.** `_size_order_penalty` reads the board as a picture, so it charges a
+fruit for sitting on the big side even when it is filling the one hollow that keeps the board alive; `_pit_penalty`
+(`PIT_MIN_GAP`) and `_perch_penalty` (`PERCH_RUNG_MAX_GAP`) already spare that shape. `rung_landing_relief`
+refunds the inversions of **the fruit this move dropped**, and only when it came to rest in a hollow whose walls
+were **already one tier up before the drop** (reading them on the post-drop board would let a fruit count a wall
+it built itself, the loophole `_size_order_exempt` names at move 9 of seed=49140). A refund, not an exemption, so
+the screens can sweep it as its own term. Branch `rung-refund-gate`, unmerged.
 
-**The rule** (`rung_landing_relief`, branch `fix-size-order-pit-exempt`): refund the inversions of **the fruit this
-move dropped**, and only when it came to rest in a hollow whose walls were **already one tier up before the drop**.
+| Version | band escape | score (n=100) | t | early_score / early_crown |
+|---|---|---|---|---|
+| ungated | 10.2% | 2620.1 -> 2667.7 (+1.8%) | 0.64 | **-1.3% (t=-2.08) / -1.3% (t=-2.92)** |
+| gated at 10 fruits | 5.0% | 2620.1 -> 2637.9 (+0.7%) | 0.29 | **identical to the last digit** |
 
-- **The hollow is read on the pre-drop board.** Reading it on `after` would let the fruit count a wall it built
-  itself, the loophole `_size_order_exempt` names (move 9 of seed=49140), or one born from a merge this move
-- **A refund, not an exemption.** `_size_order_penalty` keeps reading the board alone, so this is not the
-  whole-board skip of touching one-tier pairs that was reverted at
-  [what decides size-order breaks](#measured-what-decides-size-order-breaks-2026-09-14); both tests that one broke
-  stay green. It also lets the escape screens sweep it as their own term, where x0.0 is the policy without it
-
-**It does not fix a wrong move.** On move 72 of seed=890270, HEAD already picks the rung hollow; the refund only
-widens the margin, from 3.05 to 21.05 (x=240 gets back 18.00 of its 36.00 charge, the rest being other fruits'
-inversions, which that move cannot change). **The defect was latent, not manifest** -- worth writing down, because
-it is the reason nothing here could have been read off a single position.
-
-**Deterministic per-candidate quantities** (seeds 910000-5; late = 520 positions, steps 60-240, stride 2;
-early = 90 positions, steps 0-60, stride 2):
-
-| | early (moves 0-60) | late (moves 60+) |
-|---|---|---|
-| candidates with a refund | 10.6% | 10.6% |
-| positions where it fires | 38.9% | 31.5% |
-| median candidate range where it fires | **12.0 eval (2.0 tiers)** | **42.0 eval (7.0 tiers)** |
-| refund as a share of the board's whole pair charge | **50%** | 22% |
-| first-ply band escape at x0.0 | 5.6% | 7.1% |
-
-Band escape through the two-ply decision (`weight_escape.py`, 461 positions, stride 3, `--skip 0`, eps 0.1) is
-**10.2% at x0.00** (held ply 8.2%, next ply 2.0%), against bury 8.9%, pit 8.2%, perch 7.2% and size_order_pair 27.8%.
-So it clears the screen comfortably, and it acts on the board the drop creates rather than by rescoring replies.
-
-**On the 50 positions where it changes the pick, the new move is cleaner on every other term at once** (mean
-contribution, rule off -> on): perch -49.92 -> -41.28, bury -43.60 -> -41.60, pit -26.72 -> -24.96,
-foreign_aim_up -2.00 -> 0.00, merge points unchanged in all 50. Unlike
-[pit](#measured-when-adding-a-new-term-pit-2026-08-23), which traded a 37% fall in pits for a 25% rise in roofs and
-shoulders, this is not a trade. **And it still did not pay** -- one more entry for
-[how to measure](#how-to-measure-traps-we-keep-stepping-in): the policy's own terms agreeing with a change says
-nothing about score.
-
-**The A/B** (`compare_b_only.py`, side A = `artifacts/baseline_yvso6_n100.json`, cap 400, 0 truncated;
-side A replayed on HEAD first: seeds 322399-401 match on all 9 metrics, so the saved baseline is still valid
-although its commit stamp predates HEAD). Two seed bands of n=50, pooled:
-
-| Metric | band 1 (offset 0) | band 2 (offset 50) | pooled n=100 | t | 95% CI |
-|---|---|---|---|---|---|
-| score | +3.8% (t=0.88) | -0.2% (t=-0.06) | 2620.1 -> 2667.7 +1.8% | 0.64 | [-99.5, +194.5] |
-| steps | +2.6% | -0.0% | +1.3% | 0.57 | |
-| merges | +3.2% | -0.2% | +1.5% | 0.57 | |
-| cascades | +0.6% | -0.6% | +0.0% | 0.00 | |
-| max_type | +1.0% | +0.0% | +0.5% | 0.65 | |
-| early_score | -1.2% | **-1.3% (t=-2.19)** | **-1.3%** | **-2.08** | **[-6.1, -0.1]** |
-| early_crown | -1.1% | **-1.5% (t=-2.41)** | **-1.3%** | **-2.92** | **[-7.5, -1.4]** |
-
-win/loss 48/52. **Score is null and the early game is measurably worse.** Both early metrics are significant
-pooled and in band 2 alone, and lean the same way in band 1; early_crown falling means the pile stands taller by
-move 30. Band 1 alone was null but leaned +3.8%, so band 2 was run as a replication, and the pooled n=100 is
-what is reported whichever way it came out -- not a third band hunting for significance
-(the trap in [how to measure](#how-to-measure-traps-we-keep-stepping-in)). The required n for score was 146
-and was **decided against**, because band 2 flipped the sign: the direction is split, not merely small.
-
-**Not adopted.** The branch is kept unmerged.
-
-**What the early metrics are pointing at, and the one line left open.** The rule fires as often early as late, but
-an early board has few fruits, so one fruit's pairs are **half of the board's entire inversion charge** there
-against 22% late, and "two fruits one tier up" on a nearly empty floor is weak evidence of a real ladder rung.
-The late-game leverage is where the diagnosed defect lives (7.0 tiers against 2.0). **Gating the refund on board
-fullness has not been measured.** If you try it, gate on the fruit count or the crown height rather than the move
-number, screen it with `weight_escape.py --skip 0` so the early half is still visible, and expect the gate to be
-the whole experiment: the ungated rule is this section, and repeating it buys nothing.
+- **The gate was built from the diagnosis and it worked exactly.** Early boards have few fruits, so one fruit's
+  pairs are a median **48% of the board's whole inversion charge** against 24% late, while the defect's leverage
+  is late (median candidate range 48.0 eval against 15.0). Gating on the pre-drop fruit count at 10 drops the
+  early half's band escape from 10.5% to **0.0%** while the late half keeps 6.6% of its 10.1%, and asking both
+  policies at every position along the rule-off line gives **0 of 240 early picks changed**. The A/B's early
+  columns then came out identical, not merely insignificant
+- **And the score still does not move.** Removing the early damage did not release a gain, so there was none to
+  release. Required n for the gated +17.8 at SD 611 is about **4500 episodes**: decided against, not shelved
+  (win/loss 48/52, so the direction is not even consistent)
+- **Escape is flat in fullness** (8.8% / 10.7% / 10.0% / 11.4% over the 0-7 / 8-11 / 12-15 / 16-19 fruit buckets),
+  so the gate halves the escape proportionally rather than cutting a region where the rule does less
+- **The policy's own terms agreeing with a change says nothing about score.** On the 50 positions where the
+  ungated rule changed the pick, the new move was cleaner on *every* other term at once (perch -49.9 -> -41.3,
+  bury -43.6 -> -41.6, pit -26.7 -> -25.0, merge points unchanged in all 50). It still measured null
+- **It never fixed a visible blunder**, only widened a margin HEAD already had (move 72 of seed=890270, 3.05 ->
+  21.05). The defect was latent, which is why no single position could have shown any of this
+- **Trap: this section used to say the branch was "kept unmerged" and the branch was gone.** The commits survived
+  only in the reflog. Check that a branch a section names still exists before planning around it
 
 ### Measured and dropped: continuous corner and height terms (2026-09-05)
 
-Clears three terms' worth of the homework left by [the measurement of V's features](#measured-v-predicts-the-next-100-moves-n100-2026-08-30):
-"corner geometry dies as a binary but lives as a continuous quantity".
-**The conclusion is the opposite: continuous quantities do not split the band either.** The "fraction of positions where all candidates tie" used as the basis
-cannot be used as a measure of traction.
+The homework from V's features was "corner geometry dies as a binary but lives as a continuous quantity".
+**The conclusion is the opposite.** `band_escape.py`, 6 seeds x 240 moves, `--skip 60`, 485-498 positions:
 
-What was measured is `x0.0` with the term added to `board_penalties`
-(`band_escape.py`, 6 seeds × 240 moves, `--skip 60`, 485-498 positions).
+| Term | median candidate range | escapes the band | tuned up |
+|---|---|---|---|
+| `big_floor` (biggest fruit to the floor) | **0.12 px** | 2.8% | 8.6% even at x50 |
+| `big_wall` (biggest fruit to the big-side wall) | **0.11 px** | 1.2% | 4.4% even at x50 |
+| `crown_height` (crown to the floor) | 27.7 px | 1.9% | **16.7% at x20** |
 
-| Term | Definition | candidate range (px) median | Escapes the band | When the weight is tuned |
-|---|---|---|---|---|
-| `big_floor` | gap between the bottom of the biggest fruit (tier 8+) and the floor | **0.12** | 2.8% | 8.6% even at x50 |
-| `big_wall` | same, gap to the big-side wall | **0.11** | 1.2% | 4.4% even at x50 |
-| `crown_height` | height from the crown to the floor | 27.7 | 1.9% | **16.7% at x20** |
-
-- **`big_floor` / `big_wall` fix the constant-value problem but have nothing to move.** The binary
-  [`_corner_lift_penalty`](#ideas-that-did-not-work-dropped-at-screening) had a candidate range > 0 in
-  1.8% of positions and changed 0/489 moves. As continuous quantities the range is nonzero in 99.8% of positions, and moves
-  change 20.1%. **But the median gap difference is 0.12px**, and it exceeds 1px in only 29.7% (floor) /
-  20.9% (wall) of positions. **The biggest fruit barely moves whichever candidate is dropped**, so
-  the difference between candidates is physics jitter, not a choice. Even tuning up to x50 (effectively 7.5/px, 45.8% of moves change)
-  it does not leave the [null zone](#screen-on-does-it-escape-the-band)
-- **Do not read "the fraction of positions where all candidates tie" as traction.** In V's feature table,
-  `big_wall_gap` 0.4% / `big_floor_gap` 3.3% were counting this 0.1px jitter.
-  **The "median range" column of the same table shows 0.001**, so the number to read was
-  there from the start. When creating a term, always read the tie rate together with the size of the range
-- **`crown_height` (the absolute height of the crown) has something to move.** Median range 27.7px, over 1px in
-  92.6% of positions, over 20px in 63.9%. At x20 (1.0/px) it reaches **16.7%** outside the band,
-  the same level as `bury` 17.2% and `perch` 27.7%
-- **Still it cannot be added. A weight that splits the band rejects merges.** At x20,
-  `tests/test_policy.py::test_prefers_same_type_over_empty_low_column` fails.
-  **A merge always raises the crown** (two cherries → straw gives +13px), so a 13-point penalty
-  overturns the 1-point merge score of cherry→straw. Lowering to a weight that does not overturn merge scores (w < 0.036)
-  leaves under 2% outside the band. **The two conditions do not overlap.**
-  The homework left when [the slope was replaced with a filter](#replaced-the-dangerous-height-slope-with-a-filter-2026-08-20),
-  "no term looks at absolute height any more", **cannot be filled by an unconditional height penalty**
-- **The version limited to just before the death line (`crown_danger`) stopped at the edge of the null zone.**
-  Depth below `CROWN_DANGER_Y` 70.9 of the crown × 2.0/px. It is 0 on low boards, so
-  **it does not reject merges** (every existing test passes at this weight). Over 467 positions the candidate range is > 0
-  **in only 22.3% of positions** (only late-game boards differ), but **where it applies, it works** —
-  moves change 9.2% and **7.9%** escape the band, the same shape as `perch` and `bury`:
-  "if it changes, it leaves the band". Raising the weight does not add more (2.1% at x2, 5.1% at x10)
-- **Refuted by an A/B on 2026-09-11 (w=4.0/px, n=250).** The 7.9% above was measured on the first-ply band;
-  applied to the current policy, which ranks by two plies, the late-game escape from the band is
-  **12.4%** (7.8 / 9.0 / 12.4 / 14.0% at w=1/2/4/8, eps 0.1 on the two-ply value,
-  → the same 442 positions as [third-ply expectation](#measured-and-dropped-third-ply-expectation-2026-09-11)).
-  Every existing test passes up to w=8. Score still did not move:
-
-  | Metric | A | B | Δ | t |
-  |---|---|---|---|---|
-  | score | 2537.68 | 2522.85 | −0.6% | −0.51 |
-  | steps | 252.2 | 251.4 | −0.3% | −0.37 |
-  | cascades | 24.68 | 24.50 | −0.8% | −0.63 |
-  | max_type | 9.46 | 9.45 | −0.2% | −0.50 |
-
-  score CI [−71.9, +42.3], win/loss 124/122/tie 4, watermelons reached 119 → 116.
-  **Even on the upper side there is no effect above +1.7%.** The first n=50 gave +2.9% (t=1.11) with every metric
-  positive, so the remaining 200 were run and gave −1.4%. **Signs lining up at n=50 is no
-  substitute for significance**. The baseline reused the 250 B-side episodes from the 8/16 adoption (below)
-- **Escaping the band is only a necessary condition.** 12.4% late is on par with `bury` (17.2%),
-  and still null. Just before the death line, moves that lower the crown are also moves that reject merges, and the two seem to cancel
-  out (not measured)
-- All three implementations are reverted. **The hole of `_corner_pocket_penalty` looking only outside remains**, and
-  no term yet stops [the path that loses the corner floor through cascade recoil](#the-floor-is-lost-on-cascade-moves) (11 of 1751 moves = 0.6%).
-  **At that frequency it shows up neither in band escape nor in an A/B**, so if added it would be treated like
-  [`_pit_penalty`](#measured-when-adding-a-new-term-pit-2026-08-23), as
-  "a per-position defect fix"
+- **`big_floor` / `big_wall` have nothing to move.** Their value differs between candidates in 99.8% of positions
+  and changes 20.1% of moves, but the median difference is 0.12px and it passes 1px in under 30%. **The biggest
+  fruit barely moves whichever candidate is dropped**: that is jitter, not a choice. This is why the tie rate has
+  to be read next to the range
+- **`crown_height` has room to move and still cannot be added: a weight that splits the band rejects merges.**
+  A merge always raises the crown (two cherries -> straw is +13px), so at x20, where 16.7% escapes,
+  `test_prefers_same_type_over_empty_low_column` fails; at a weight that cannot overturn a 1-point merge
+  (w < 0.036) under 2% escapes. **The two conditions do not overlap**, so "no term looks at absolute height any
+  more" cannot be filled by an unconditional height penalty
+- **Narrowing the firing condition gets past that and still did not pay.** `crown_danger` (depth below
+  `CROWN_DANGER_Y` 70.9 only) is 0 on low boards, so it rejects no merges and every test passes; it escapes the
+  two-ply band **12.4% late**, on par with `bury`. **A/B at n=250: score -0.6% (t=-0.51)**, win/loss 124/122/4.
+  The first n=50 read +2.9% with every metric positive and the remaining 200 came out -1.4% -- **signs lining up
+  at n=50 is no substitute for significance**
+- All three are reverted. **Still open**: `_corner_pocket_penalty` looks only outside, and nothing stops
+  [the corner floor being lost to cascade recoil](#the-floor-is-lost-on-cascade-moves) (11 of 1751 moves, 0.6%).
+  At that frequency neither band escape nor an A/B can see it, so it would have to be added as a per-position
+  defect fix like [`_pit_penalty`](#measured-when-adding-a-new-term-pit-2026-08-23)
 
 ### Measured and dropped: landing walled off from the partner (2026-08-30)
 
-**Motivation**: in [the fossil measurement](#measuring-fruits-that-never-merge-fossils-2026-08-20), fruits staying 50+ moves
-**had a partner on the board in 66.1% of moves**. Missed merges rather than waiting ones, the shape named
-as the supply-side hole. None of the 3 existing rules look at it — `_bury_penalty` looks at roofs,
-`_pit_penalty` at valleys walled on both sides (`_valley_flanks` returns None when one side is a wall),
-`_corner_pocket_penalty` only at corners with the biggest fruit on the big-side wall. The shape with a wall on one side and
-only a big fruit on the other is caught by nothing.
+`blocked_partner_penalty`: a binary 20.0 when **every** same-type partner of the fruit that just landed is walled
+off sideways by fruits at least `PIT_MIN_GAP` tiers bigger. Written for the supply-side hole the fossils named
+(fruits sitting 50+ moves had a partner on the board in 66.1% of moves), a shape no existing rule reads --
+`_bury_penalty` looks at roofs, `_pit_penalty` at valleys walled on both sides, `_corner_pocket_penalty` only at
+corners.
 
-**What was added**: `blocked_partner_penalty`. After the dropped fruit lands, if **every** same-type
-partner on the board is walled off sideways by "fruits with type gap `PIT_MIN_GAP` or more", a binary 20.0.
-Board-wide reachability is not summed ([Properties that cannot be changed](#do-not-penalize-board-properties-the-current-move-cannot-change-2026-08-21)).
-0 if even one partner is reachable, and out of scope if there is no partner at all (that is `BURY_LONE_WEIGHT`).
-
-**The wall does not count one tier up.** Written first as "every bigger fruit is a wall",
-`test_uses_the_next_rung_instead_of_roofing_a_small_fruit` failed. Treating the dekopon one tier up as
-a wall made the correct move into the rung's hollow count as blocked, and it tipped toward putting a roof on the strawberry.
-It is the same line already drawn by `PIT_MIN_GAP` of `_pit_penalty` and `PERCH_RUNG_MAX_GAP` of `_is_rung`.
-**If the same rule is written again, make this 2 tiers or more from the start.**
-
-**The measurement that dropped it** (`band_escape.py`, 6 seeds, eps=0.1, median band size 4):
-
-| | positions | x0.0 moves change | x0.0 outside the band |
-|---|---|---|---|
-| `--skip 60` | 484 | 1.2% | **1.2%** |
-| `--skip 0` | 664 | 0.9% | **0.9%** |
-
-It does not increase when the early game is included, so it is not the [terms divided by an average](#terms-divided-by-an-average-thin-out-as-the-board-fills-2026-08-21)
-pattern either. A band escape of 1.2% is under a fifth of the 6.3% of `drop_ideal`, known to be null at n=133,
-so **no A/B was run**.
-
-**The cause of death is not "it does not fire".** Redrawn from the candidate table:
-
-| | skip 60 | skip 0 |
-|---|---|---|
-| candidates where it fired | 23.0% | 20.0% |
-| positions where some candidate fired | 45.0% | 41.1% |
-| fired on every candidate (cannot move the ranking) | 0.2% | 0.2% |
-| positions split between candidates | 44.8% | 41.0% |
-| **positions split inside the tie band** | **0.0%** | **0.0%** |
-
-The rule makes differences between candidates in over 40% of positions, and meets the "the current move can change it" condition too.
-Still **the candidates inside the band were not split in a single position** — it can only tell apart candidates other terms
-have already settled, and every candidate still in contention takes the same value.
-Another face of [the tie band really is indifferent](#settled-the-tie-band-really-is-indifferent-2026-08-19):
-**neither "a high firing rate" nor "splits between candidates" is a screen. What to look at is whether it splits inside the band.**
+- **Dropped on the screen**: 1.2% band escape at `--skip 60` and 0.9% at `--skip 0`, under a fifth of a term
+  already known to be null, so no A/B was run
+- **The reason it died is the lesson.** It fires on 23% of candidates and **splits the candidates of 45% of
+  positions**, yet it splits **0.0% of the positions inside the tie band**: it only separates candidates that
+  other terms have already settled. **Neither a high firing rate nor "it differs between candidates" is a
+  screen. What counts is whether it differs inside the band**
+- **If the same rule is written again, make the wall 2 tiers from the start.** At "every bigger fruit is a wall"
+  the correct move into a rung hollow counted as blocked and
+  `test_uses_the_next_rung_instead_of_roofing_a_small_fruit` failed -- the same line `PIT_MIN_GAP` and
+  `PERCH_RUNG_MAX_GAP` already draw
 
 ### Measured and dropped: making a bury with type gap 1 cheaper (2026-08-23)
 
-`_bury_penalty` and `_perch_penalty` are mirror images looking at the same shape (different types stacked vertically),
-yet only one has a threshold. perch ignores type gaps below `PERCH_MIN_GAP` 5 and exempts the hollow one tier up
-with `_is_rung`, while **bury fires unconditionally from type gap 1**.
-At move 16 of seed=212721, a type-gap-1 roof of 15.0 over a lone cherry lost to the move that wedges
-a strawberry into the big-side pit (only size order 7.5).
+`_bury_penalty` fires from type gap 1 while its mirror `_perch_penalty` ignores gaps below `PERCH_MIN_GAP` 5, so
+the type-gap-1 roof was given its own weight and swept.
 
-**There is no window.** Giving only the type-gap-1 lone roof its own weight and sweeping on 2 positions,
-both flip between 7.0 and 8.0.
-
-| gap1 lone weight | move 16 of seed 212721 | move 72 of seed 890270 |
-|---|---|---|
-| 8.0 or more | NG (wedge into the pit) | OK (place on the rung) |
-| 7.0 or less | OK (place on the small side) | **NG (put on a roof)** |
-
-Move 72 of 890270 is the position of `test_uses_the_next_rung_instead_of_roofing_a_small_fruit`,
-and it stops passing when a type-gap-1 roof gets cheaper. **The roof's type gap cannot separate the two.**
-What differs is not the roof but **the escape route**: 890270 has a rung hollow and 212721 does not
-(37 candidates land in only 5 places, all breaking one rule or the other). To fix the pricing
-you have to look at the other side of the two-way choice → `_pit_penalty` (→[rule list](#current-penalty-rules)).
-
-Type gap 1 makes up 34.5% of lone detections and 34.4% of paired ones (measured over 9025 candidates), so
-making it entirely free was crude to begin with.
-
-**An A/B was run too** (n=50, cap 400, B does not count type-gap-1 lone roofs).
-score is **+0.6% (t=0.17, CI [−154.8, +183.1]), not significant**, win/loss 28/21/tie 1.
-On the other hand `early_score` +2.4% (t=2.29) and `early_crown` +1.6% (t=3.29) have CIs that do not cross 0.
-**The moves clearly change but it does not show in score** — the same shape as
-[Ideas that did not work](#ideas-that-did-not-work-dropped-at-screening).
-The 5 seeds that worsened most all go `max_type` 10 → 9, losing one watermelon.
-The A side of this A/B is saved in `artifacts/ab_bury_lone_gap.json`
-(later variants can run only B with `compare_b_only.py`).
-
-**Lesson**: finding a term that loses a two-way choice **does not mean the losing side's weight is wrong**.
-First check by tuning the weight whether another position with the same firing condition demands the opposite.
-
+- **There is no window.** Two positions demand opposite weights: at 8.0 or more move 16 of seed=212721 wedges a
+  strawberry into a pit, at 7.0 or less move 72 of seed=890270 roofs a small fruit
+  (`test_uses_the_next_rung_instead_of_roofing_a_small_fruit`). **What differs is not the roof but the escape
+  route**: 890270 has a rung hollow and 212721 has none
+- **The A/B** (n=50, B does not count type-gap-1 lone roofs): score +0.6% (t=0.17), win/loss 28/21/1, while
+  `early_score` +2.4% (t=2.29) and `early_crown` +1.6% (t=3.29) are significant and the five worst seeds all lose
+  a watermelon (max_type 10 -> 9). Moves clearly change, score does not. Side A is `artifacts/ab_bury_lone_gap.json`
+- **Lesson**: a term losing a two-way choice **does not mean the losing side's weight is wrong**. Check first
+  whether another position with the same firing condition demands the opposite
 
 ### Measured: excess_same was kept (2026-08-21)
 
@@ -1393,7 +1375,13 @@ max_type −0.6%, every metric in the same direction. **The decision to keep it 
 
 ### Measured: one night of A/B runs (2026-08-21)
 
-Every existing term was cut and measured in turn. **Not one deserved retirement.**
+Five terms were cut and measured in turn. **Not one deserved retirement.**
+
+**This is five terms, not every term (corrected 2026-09-20).** The table below is the whole list, and it was
+read for years as "every term has been cut", which is what kept
+[cutting `foreign_aim`](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) off the table although
+that term escapes the two-ply band 32.1% when cut, three times anything else. `bury`, `bury_lone`, `perch`,
+`pit`, `merge_big_side` and `corner_pocket` have never been cut either.
 
 | Variant | What it did | n | score | t | Verdict |
 |---|---|---|---|---|---|
@@ -1445,192 +1433,64 @@ carried explicitly by `center_tiebreak`. Details in `git log -- src/penalties.py
 
 ### Replaced the dangerous height slope with a filter (2026-08-20)
 
-**Trigger**: "isn't the dangerous-height rule unnecessary? It is always close to the edge right before a double watermelon".
+The slope `(DANGER_Y - crown) x DANGER_CROWN_WEIGHT` was replaced by the lethal-move filter in `choose_x`:
+if any candidate survives, lethal ones are dropped before eval is compared. Both behaviours are pinned in
+`tests/test_policy.py` (the self-destructing board is move 172 of seed=982108, the stuck one move 214 of
+seed=221700).
 
-**How close to the edge**: the trigger line `DANGER_Y` 70.9 against the losing line `GAME_OVER_Y` 14.9.
-The 56.0 difference is 11.2% of the board height 500 (it only starts at 85.8% stacked from the floor),
-a width that cannot fit one apple (diameter 98.6). The penalty is at most 28.0 even right at the death line,
-smaller than a watermelon merge 55 / double watermelon clear 65. **It never stops a climb by rejecting a merge.**
-
-**Measured per candidate** (428 positions, 19287 candidates, move 60 onward on 6 seeds × 240 moves):
-
-| | rate |
-|---|---|
-| candidates with nonzero `danger` | 21.4% |
-| lethal candidates (crown < 14.9 after the drop) | 1.1% |
-| positions with at least 1 lethal candidate | 30 (7.0%) |
-| chosen move has nonzero `danger` | 19.9% |
-| **chosen move is lethal** | **5 (1.2%)** |
-
-**It committed suicide even with the slope in place.** In those 5, a lethal move won even though 30-45 surviving candidates existed,
-with differences of 8.5 / 24.3 / 40.9 / 121.5 / **261.3**. Not merge points but
-`bury`, `excess_same` and `size_order` made the difference (the lethal side's merge points are 0-10).
-**A slope capped at 28 cannot reach that, and no amount of finite penalties can exceed 261.**
-
-Meanwhile, cutting the slope made 5 cases where a lethal and a surviving move **tie at 0.00 difference** fall to the lethal side
-(10 in total, 2.3%). In other words the slope only worked "as a tie-break".
-
-**What was added**: a lethal-move filter in `choose_x`. If there is even one surviving candidate,
-lethal candidates are dropped before comparing eval. All 10 cases are fixed. On a board where every candidate is lethal
-(stuck) it picks the best move as before. These two behaviors are pinned in `tests/test_policy.py`
-(the self-destructing board is move 172 of seed=982108, the stuck one move 214 of seed=221700.
-Both are real positions picked from full playthroughs).
-
-**What was removed**: the slope `(DANGER_Y − crown) × DANGER_CROWN_WEIGHT` and
-`DANGER_CROWN_WEIGHT`. `DANGER_Y` remains as the threshold that relaxes bumpiness.
-
-**Effect in full playthroughs** (6 seeds × 240 moves, compared with master on the same seeds):
-
-| | master (slope only) | filter |
-|---|---|---|
-| moves | 1211 | 1299 |
-| chose a lethal move while a surviving move existed | **6 (0.5%)** | 0 (the filter blocked 35 moves, 2.7%) |
-| stuck positions (every candidate lethal) | 0 | 4 (0.3%) |
-| deaths | **6 / 6 games** | 4 / 6 games (2 survived to the 240-move cap) |
-
-**All 6 deaths on master were avoidable.** Zero stuck positions = even at the moment of death
-a surviving move remained, yet a lethal one was chosen. All 4 deaths on the filter side are stuck positions,
-with zero suicides. The filter firing 2.7% more than suicide at 0.5% is because removing the slope
-made lethal moves rise to the top more easily (the filter takes over what the slope was holding back).
-
-steps 1211 → 1299 and score 11961 → 12862 also came out, but **these are n=6 full playthroughs, so they are not evidence**
-(→[How to measure](#how-to-measure-traps-we-keep-stepping-in)). Only the structural metrics above are read.
-
-**Score was not measured.** The band escape of the slope alone is 4.7% (eps=0.1) /
-3.0% (eps=0.5), in the null zone of [the screen](#screen-on-does-it-escape-the-band)
-(`drop_ideal` 6.3% → null, bumpiness x4 7.0% → null). **No A/B was run**.
-The only basis is the per-position quantities above.
-
-**Note**: no term looks at absolute height any more. The only deterrent to height is "does the next move die",
-which works only two plies ahead. Whether a pathology of walking into a stuck board by itself has appeared should be checked
-in [the fixed-point observation](#current-approach-fixed-point-observation-of-seed-642746-2026-08-19).
+- **A capped penalty cannot outweigh eval, a filter can.** The slope was at most 28.0 even at the death line,
+  while the eval gaps that chose lethal moves ran 8.5 to **261.3** (`bury`, `excess_same`, `size_order`, not
+  merge points). It only ever worked as a tie-break: cutting it flipped 5 positions that tied at 0.00
+- **In 6 games the filter removed every avoidable death.** On the slope, all 6 deaths had a surviving move
+  available; with the filter the only deaths left are stuck boards where every candidate is lethal
+- **Score was never measured** (band escape of the slope alone was 4.7%, inside the null zone)
+- **No term looks at absolute height any more.** The only deterrent is "does the next move die", which sees two
+  plies. Whether that walks the board into stuck positions by itself is still the open question
 
 ### Vertical size order, stage gate, trapped-fruit penalty (2026-08-18, reverted)
 
-**Trigger**: a report that view_sim showed a board collapsed into peach-orange-peach.
+Three rules built after a peach-orange-peach collapse, all reverted: at n=25 they read -8.5% / -6.0% / -4.1%
+(-5.5% together), none significant but **every metric of all four runs negative**, and the worsened seeds all
+went max_type 10 -> 9. What is worth keeping is why they were wrong in the first place:
 
-**The cause was 13 moves earlier.** At move 25 the board was in perfect descending order (inversion rate 0.000, trapped 0),
-and when dropping a dekopon **the move that traps the strawberry beat the 13 that do not trap it by an eval difference of 0.07**
-(all 33 candidates on a tie plateau 0.09 wide). By move 28 every placement was already bad.
-Taking the 64-point 3-step cascade at move 38 was right, and the resulting peach became fixed.
-**peach-orange-peach is the result, not the cause.**
-
-**What was built (all reverted) and the A/B (n=25, same seeds `--seed 526304`)**:
-
-| Variant | Content | score | Δ | cascades |
-|---|---|---|---|---|
-| vertical size order | type gap × 1.5 when the upper of a vertical stack is bigger | 1981.20 | **−8.5%** | −10.8% |
-| stage gate | apply recovery rules only on boards whose inversion rate exceeds a threshold | 2035.24 | −6.0% | −3.1% |
-| trapped-fruit penalty | 4.0 per fruit squeezed left and right by big fruits with no partner | 2077.04 | −4.1% | −5.0% |
-| all three | | 2045.60 | −5.5% | −7.9% |
-
-Side A was 2165.44 for all. None is significant (±100 points needs n≈127), but
-**all 4 runs, every metric, are negative**. The worsened seeds all go max_type 10 → 9,
-a clear drop in the metric closest to the double watermelon goal.
-
-- **The stage gate is logically unsound.** A valley is the shape "squeezed left and right by fruits bigger than itself",
-  so **a big fruit on the small side is itself an ordering violation**. *If there is a valley, there is
-  always an inversion* (inversion rate > 0 on all 332 measured boards). A threshold of 0 is a pure no-op,
-  and above 0 the only effect is the harm of **forbidding recovery on broken boards** (it stopped 28 of
-  151 positions where valley growing held)
-- **The premise of vertical size order is doubtful.** Since **merging creates the big fruit right there**,
-  a big fruit sitting on small ones may be the normal state of this game.
-  Horizontally it was traced to collapse on seed=74546, but vertically it was made a rule by analogy alone
-- **The trapped-fruit penalty did fix the intended move** (the blunder at move 25 disappeared), yet still −4.1%
-
-**A wrong guess**: `packed_small_side_penalty` is the culprit → no. Tried on 241 positions,
-**100% agreement**; this rule did not affect move choice. A local ordering term too
-showed no change when tuned up to w=4.0 (the fruit it inverts with is the same whether the landing is right or left).
-
-**Note**: all 4 used the same 25 seeds, so they are not independent evidence. But the full playthrough of seed=74546
-independently pointed negative too.
-
-**The biggest lesson**: home-made structural metrics pointed the wrong way all three times
-(→[How to measure](#how-to-measure-traps-we-keep-stepping-in)).
+- **The collapse was 13 moves older than the symptom.** At move 25 a trapping move beat 13 non-trapping ones by
+  0.07 on a plateau 0.09 wide; by move 28 every placement was already bad. peach-orange-peach was the result
+- **The stage gate is logically unsound.** A valley *is* "squeezed by fruits bigger than itself", so a valley
+  always implies an inversion (true on all 332 boards measured). Gating recovery on the inversion rate is a
+  no-op at 0 and only forbids recovery above it
+- **A big fruit on small ones may be the normal state of this game**, because merging creates the big fruit
+  right where the small ones were. The horizontal rule was traced to a real collapse; the vertical one was made
+  by analogy alone
+- **The trapped-fruit penalty fixed the move it was written for and still lost 4.1%**, the first of the three
+  times a home-made structural metric pointed the wrong way (→[How to measure](#how-to-measure-traps-we-keep-stepping-in))
 
 ### Deciding perch acceptance by "orange or bigger" (2026-08-20, rejected)
 
-The idea of changing the criterion `_perch_penalty` uses to decide which fruits may sit on top from **the type gap to the biggest fruit** (current,
-`PERCH_MIN_GAP` 5) to **the fruit's own type** (orange or bigger is fine).
+Replacing `_perch_penalty`'s criterion (type gap to the biggest fruit, `PERCH_MIN_GAP` 5) with an absolute one
+("orange or bigger may sit on top"). Rejected at n=10: every metric negative and **max_type -6.5% (t=-2.71,
+CI [-1.1, -0.1])**, with four seeds dropping a tier.
 
-**Trigger**: move 34 of seed=956317. A dekopon (3) sits on the left shoulder of a peach (7),
-and at move 40 that dekopon ate the orange on the bottom rung of the ladder and crushed it. The type gap is 4, so the current rule
-does not fire (perch is 0.000 in that position, and the shoulder side wins with size_order 6.078 against bury 7.0).
-With an absolute threshold, move 34 sends the dekopon to the right (368,431), and the left pile stays as the ladder
-`peac@69 / oran@160 / pear@226`. Agreement over 150 positions was also nearly the same,
-80.0% → 79.3%.
-
-**A/B n=10 (seed 956314-, A=current / B=proposal)**:
-
-| Metric | A | B | Δ | t |
-|---|---|---|---|---|
-| score | 2124.60 | 1902.90 | −10.4% | −1.14 |
-| steps | 215.5 | 202.2 | −6.2% | −0.85 |
-| merges | 196.0 | 179.9 | −8.2% | −1.01 |
-| cascades | 21.10 | 18.60 | −11.8% | −1.08 |
-| **max_type** | **9.30** | **8.70** | **−6.5%** | **−2.71** ← 95% CI [−1.1, −0.1] |
-
-**Every metric is negative, and only max_type is significantly negative.** With n@5% of 9, max_type is one of the few
-metrics n=10 can speak to, and it dropped. Worsened seeds: 956319 went 10 → 8, 956314 10 → 9,
-956320 9 → 8, 956318 10 → 9.
-The same shape as [when the vertical size order was reverted](#vertical-size-order-stage-gate-trapped-fruit-penalty-2026-08-18-reverted)
-(every metric negative, max_type of the worsened seeds drops), with symptoms stronger than then.
-
-**Assessment**: the proposal **locks dekopons out of every big fruit's shoulder**, but a dekopon on a peach's shoulder
-is also the correct place for building the next rung. Move 34 was a blunder not because it sat on the shoulder but
-**because at move 40 that dekopon ate the orange on the bottom rung of the ladder**; the shoulder was not the cause.
-Forbidding it sends mid-size fruits to the other side and the ladder does not grow. On top of that the proposal also loosens toward
-**missing an orange on a melon's shoulder** (it allows type gap 5), so it lost on both the tightening and the loosening side.
-
-**Remaining task**: the symptom of move 34 itself is unresolved. To pursue it,
-the term should look not at "sitting on a shoulder" but at "a merge that eats the bottom rung of a ladder".
+- **It locks mid-size fruits out of every big fruit's shoulder**, which is also where the next rung gets built,
+  so the ladder stops growing; and it loosens the other way at type gap 5 (an orange on a melon's shoulder).
+  It lost on the tightening and the loosening side at once
+- **Still open: the symptom it was written for.** At move 34 of seed=956317 a dekopon on a peach's shoulder ate
+  the orange on the ladder's bottom rung at move 40. The shoulder was not the cause, so a term for this has to
+  look at **"a merge that eats the bottom rung of a ladder"**, not at sitting on a shoulder
 
 ### Retired: `packed_small_side_penalty` (2026-08-19)
 
-**It was the only penalty that decided firing from pre-drop geometry alone.** It predicted before the drop the floor gaps (`_floor_packed`) and
-whether the fruit could go on the small side (`_small_side_room_ok`), and imposed a fixed 8.0 when hit.
-A rule measured at n=100 on 2026-08-06 and **made permanent as ON** (score 2047.0 → 2093.9, **+46.9**,
-t=0.85, 95% CI [−62.3, +156.1], **not significant**. Seed head-to-head win 52 / loss 38 / tie 10.
-Significance would need n=529 = about 14 hours, so it was adopted because the point estimate was positive, the shape matched the intent and it fired 90/100).
-**That decision was overturned and it was deleted.**
+The only penalty that fired on pre-drop geometry alone: a fixed 8.0 on small-side candidates when the floor was
+packed (`_floor_packed`, `_small_side_room_ok`). Adopted at n=100 on a **non-significant** point estimate
+(+46.9, t=0.85, CI [-62.3, +156.1]) and deleted later on per-position evidence (125 positions, 5 seeds):
 
-**Basis for deletion** (125 positions / 5 seeds, deterministic per-position quantities):
-
-| | |
-|---|---|
-| candidate-based firing | 189/5146 (3.7%) |
-| position-based firing | 16/125 (12.8%). only dekopon and orange draws |
-| **applies to the chosen move** | **0/125 (0.0%)** |
-| removing it changes the move | 6/125 (4.8%). 6/16 (37.5%) restricted to positions where it fired |
-| **penalized candidates whose post-drop board is better than the "chosen move"** | **75/189 (39.7%)** |
-
-- **The rule only works on the side of excluding candidates** (it never applies to the chosen move)
-- **40% of penalized candidates have a better post-drop board than the move actually chosen.** In other words
-  it points the opposite way from `board_penalties`
-- `_big_layout_penalty` **never agrees** with packed. Of 189 candidates, 0 point the same way,
-  132 (69.8%) have the same value, and 57 (30.2%, median −0.429) point the opposite way. It is an order of magnitude
-  smaller than the weight 8.0 and cannot compete
-
-**Concrete example: move 52 of seed 642746** (`move` in `view_sim`). An orange draw, sign=+1.
-The largest floor gap 73.2 < orange diameter 77.1, so `_floor_packed` is true and `_small_side_room_ok`
-is false. 8.0 is added to every small-side candidate. Splitting the board penalties per term:
-
-| Term | x=60 (the chosen move) | x=216 | difference |
-|---|---|---|---|
-| size_order | 6.213 | 0.055 | **+6.159** |
-| big_layout | 0.000 | 0.000 | 0.000 |
-| others | — | — | about 0 |
-| packed | 0.000 | **8.000** | **−8.000** |
-| total | 9.749 | 11.592 | −1.843 |
-
-**`_size_order_penalty` was correctly charging 6.159 more. The fixed 8.0 of packed
-overrode it and let the blunder win.** As a result it jammed an orange of diameter 77.1 into the 28.9 gap between the left wall and the pineapple,
-and **the pineapple is knocked 102.6 from the corner to the center of the board** (gap from the wall
-28.9 → 131.5). With packed cut it picks x=216, which instead pushes the pineapple toward the wall (28.9 → 3.3).
-
-**No A/B was run.** Since it overturns a decision to make something permanent, it should have been measured on the same footing (n=100),
-but the adoption A/B itself was not significant (its CI crosses 0), and the per-position evidence above is decisive, so
-it was deleted first. **Rechecking by score has not been done.**
+- **It never applied to the chosen move** (0/125) and only ever excluded candidates; removing it changed 4.8% of
+  moves
+- **40% of the candidates it penalized had a better post-drop board than the move actually chosen** (75/189),
+  so it pointed the opposite way from `board_penalties`
+- **A fixed 8.0 overrode a correct continuous term.** At move 52 of seed 642746 `size_order` was rightly charging
+  6.159 more for the blunder; packed's 8.0 flipped it, and an orange of diameter 77.1 was jammed into a 28.9 gap,
+  knocking the pineapple 102.6 from the corner to the center
+- **No A/B was run for the deletion**, which overturned an adoption decision. Rechecking by score has not been done
 
 ### `bury_block` was retired (2026-08-18)
 
@@ -2249,55 +2109,21 @@ as a reason not to deepen**, not as grounds to deepen. It is easy to misread, so
 
 ### Measured: V predicts the next 100 moves (n=100, 2026-08-30)
 
-100 games, 24421 moves, 130236 candidate rows (33.6 minutes, `--workers 8`, 0/100 truncated, corner watermelons 10/100).
-The fit is ridge (`python scripts/train_value.py`; closed form, numpy only).
+100 games, 24421 moves, 130236 candidate rows, ridge (`scripts/train_value.py`, closed form, numpy only).
+**`--horizon 100 --detrend --drop-dead` is the best fit** (test R^2 0.151, r(V, move number) -0.153). Horizons of
+1-10 moves carry signal that `choose_x` already sees through simulate and the next lookahead, and alpha from
+1-10000 does not change the order. What is worth keeping is how to read a fit at all:
 
-`--sweep` (alpha=100, 4-fold, split by episode):
-
-| Label | without detrend | with detrend |
-|---|---|---|
-| to the end | 0.737 ± 0.042 | 0.013 ± 0.093 |
-| 100 moves | 0.633 ± 0.032 | **0.167 ± 0.033** |
-| 30 moves | 0.232 ± 0.023 | 0.118 ± 0.029 |
-| 10 moves | 0.142 ± 0.008 | 0.126 ± 0.008 |
-| 3 moves | 0.091 ± 0.005 | 0.087 ± 0.003 |
-| 1 move | 0.039 ± 0.003 | 0.038 ± 0.002 |
-
-- **detrend is needed.** A raw fit can be earned from "how many moves are left"
-  (without detrend, test R² 0.688, r(V, move number) −0.948). Only after subtracting the mean per move number does it measure
-  "is this board good compared with the average at the same move number"
-- **`--horizon 100 --detrend --drop-dead` is best** (test R² 0.151, r(V, move number) −0.153)
-- **Short horizons (1-10 moves) have signal too but no benefit.** That range is already seen directly by `choose_x`
-  through simulate and the next lookahead
-- Tuning alpha from 1-10000 does not change the order. It is not under-regularization
-
-**Do not use R² as the screen.** R² also penalizes scale mismatch, so for a high-variance final return
-it collapses to 0 even when the ranking is right (measured R² 0.013 against **r = 0.286 ± 0.042**).
-Only the ranking is used, so correlation is what to look at. Reading "to the end 0.013" in the table above as
-"no signal" is wrong.
-
-**It puts an order into the band (all candidates tie inside the band 14.1%, outside the band 79.5%), but this is not a pass.**
-[The screen](#screen-on-does-it-escape-the-band) is a tool that measures **whether tuning a weight escapes the band**, so
-a whole different scoring function escaping it is to be expected. All it says is that it does not collapse to a constant
-like [`_corner_lift_penalty`](#ideas-that-did-not-work-dropped-at-screening)
-did.
-
-**Features that do not move between candidates do not affect the ranking however much fit they earn**
-(→[Properties that cannot be changed](#do-not-penalize-board-properties-the-current-move-cannot-change-2026-08-21)).
-`units` is a quantity conserved by merges, so it is **exactly equal for every candidate in the same position** (measured 100.0%),
-yet without detrend it gets the largest coefficient. `sign` 100% / `watermelon_count` 99.8% /
-`melon_count` 99.5% / `max_type` 97.7% are the same. What decides the ranking on the fit side is
-the continuous quantities: `size_order_pair` (all candidates tie 3.2%), `size_order_ideal` 0.0%, `big_wall_gap` 0.4%,
-`big_floor_gap` 3.3%, `crown_margin` 3.2%, `mean_height` 3.2%
-(**of these, `big_wall_gap` and `big_floor_gap` do not move when rewritten as penalties**; see the note above).
-
-**`big_cornered` (touching both wall and floor) has all candidates tie in 80.8%** —
-the same constant collapse as the failed `_corner_lift_penalty`. **But "the fraction where all candidates tie" alone
-cannot measure traction.** `big_wall_gap` 0.4% / `big_floor_gap` 3.3% listed above
-have low tie rates, but **a median range of only 0.001** (= 0.4px / 0.5px), and rewritten
-as penalties they could not split the band
-(→[Measured and dropped: continuous corner and height terms](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05)).
-**Always read the tie rate together with the size of the range.**
+- **Detrend or the fit is "how many moves are left"** (without it, test R^2 0.688 at r(V, move number) -0.948).
+  Only after subtracting the mean per move number does it measure "is this board good for this stage"
+- **Do not screen on R^2.** It penalises scale mismatch, so a high-variance final return reads 0.013 while the
+  ranking correlation is 0.286 +- 0.042. Only the ranking is used
+- **A feature constant across the candidates of a position cannot rank them, however much fit it earns.**
+  `units` is conserved by merges and is **exactly equal for every candidate** (100.0% measured), yet without
+  detrend it takes the largest coefficient; `sign`, `watermelon_count`, `melon_count`, `max_type` are the same
+  (→[Properties that cannot be changed](#do-not-penalize-board-properties-the-current-move-cannot-change-2026-08-21))
+- **The tie rate alone does not measure traction.** `big_wall_gap` 0.4% and `big_floor_gap` 3.3% tie rarely but
+  their median range is 0.001 (0.4-0.5px), which is physics jitter. **Always read the tie rate next to the range**
 
 ### Settled: how a game ends cannot be predicted; the cheap screens are exhausted (2026-08-30)
 
