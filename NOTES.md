@@ -1239,6 +1239,11 @@ came out at the recorded 10.2% / held 8.2% / next 2.0%, so the screen reproduces
   gets to work with, against the 10.2% of the ungated rule that was already null
 - **The board fullness is now a column of the screen's rows** (`fruits`, `crown`), because a gate cannot be swept
   from a cache that only holds breakdowns, and a collection is 27 min at `--workers 8`
+- **The early game is untouched, not merely less touched.** Asking both policies at every position along the
+  rule-off line, seeds 910000-3 x 60 moves, **0 of 240 picks differ**. So the two metrics that sank the ungated
+  rule cannot move by construction here, and whatever the A/B reads comes from move 60 on. This is the cheap
+  deterministic check that a played-out comparison cannot give: it separates "the gate changed the move" from
+  "the boards diverged"
 
 **Trap: the branch this section calls "kept unmerged" was not kept.** Its ref was gone; the commits survived only
 in the reflog (`git reflog | grep rung`) and were recovered onto `rung-refund-gate`. If a section says a branch is
