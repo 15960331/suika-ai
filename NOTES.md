@@ -28,6 +28,8 @@ by the route its own section names.
 | `bumpiness` / `big fruits not close enough` / `packed_small_side_penalty` / `bury_block` | **Retired**, each after its own A/B | [bump](#retired-bumpiness-height-variance-2026-08-21), [big](#retired-big-fruits-not-close-enough-2026-08-21), [packed](#retired-packed_small_side_penalty-2026-08-19), [block](#bury_block-was-retired-2026-08-18) |
 | Finer candidate spacing (`CANDIDATE_STEP` 12 -> 3) | **Reverted.** 2.2x the cost, unjudgeable at the n it was run | [link](#measured-and-reverted-candidate_step-12--3) |
 | Chase the 1-3px merge windows | **Stop.** Indistinguishable from overfitting to the sim, and a sim A/B cannot detect that | [link](#remaining-misses-the-1-3px-window-unresolved) |
+| Tune `foreign_aim`'s threshold (`FOREIGN_AIM_CENTER_FRAC` 0.20 -> 0.10 or 0.40) | **Both null** at n=100, although the threshold escapes the two-ply band 7-16%, far more than any weight. Definitions have the leverage; this one still did not pay | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
+| Cut `foreign_aim` | **Keep.** Score-null in the exact sim (+0.6%, 50/50) with the early pile 6.5% taller without it, and **-5.6% with every metric negative under a +-10px aim error**. The n=50 replication of the error arena was declared and never run | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Turn `AIM_SPREAD` on, or model the aim error | **Everything stays exact-aim** by decision; the error of live play is unmeasured | [link](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15) |
 
 **Traps in how things get measured** (these are about method, not about one rule):
@@ -853,10 +855,12 @@ win/loss 44/56, score CI [-240.4, +4.1], required n 146.
   so this is not only about `foreign_aim`: any term whose job is to keep the board tidy against imprecision is
   measured in the one arena where imprecision does not exist. The other cuts measured null on 2026-09-20
   (`merge_big_side`, `bury`) were exact-aim only
-- **Not significant at n=100**, and the decision was written before running rather than after: a replication
-  band of n=50 on fresh seeds (322499) is being run, and the pooled n=150 is reported whichever way it lands.
-  This is the [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) shape -- a required n that was written down
-  and not run once already cost a real effect -- and not "keep adding n until it turns significant"
+- **Not significant at n=100, and the replication was declared and then not run.** The decision written before
+  running was: one band of n=50 on fresh seeds (322499), pooled to n=150, reported whichever way it lands. It
+  was started twice and stopped twice because the machine was needed, and **the old code wrote `--out` only at
+  the end, so neither attempt left anything** (that is what `--resume` was added for). So this stands where the
+  [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) case stood before it was run: **a required n written
+  down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
 side A `baseline_yvso6_n100.json`.
