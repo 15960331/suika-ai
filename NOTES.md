@@ -1214,6 +1214,36 @@ fullness has not been measured.** If you try it, gate on the fruit count or the 
 number, screen it with `weight_escape.py --skip 0` so the early half is still visible, and expect the gate to be
 the whole experiment: the ungated rule is this section, and repeating it buys nothing.
 
+#### Screened: the fullness gate exists, at 10 fruits (2026-09-20)
+
+`RUNG_RELIEF_MIN_FRUITS` counts the pre-drop board. `weight_escape.py` on the recorded position set
+(461 positions, seeds 910000-5, stride 3, `--skip 0`, eps 0.1, two plies); the row for the ungated rule
+came out at the recorded 10.2% / held 8.2% / next 2.0%, so the screen reproduces.
+
+| T | positions still gated in | escape (all) | escape early (<60) | escape late | rule fires early | fires late |
+|---|---|---|---|---|---|---|
+| 0 (ungated) | 100% | 10.2% | 10.5% | 10.1% | 33.3% | 36.0% |
+| 8 | 67.9% | 7.4% | 3.5% | 8.6% | 8.8% | 30.5% |
+| **10** | 51.0% | **5.0%** | **0.0%** | **6.6%** | 1.8% | 24.5% |
+| 12 | 33.4% | 3.7% | 0.0% | 4.9% | 0.0% | 17.3% |
+| 16 | 11.7% | 1.5% | 0.0% | 2.0% | 0.0% | 5.5% |
+
+- **The threshold the section asked for exists.** At 10 the early half stops escaping the band entirely while
+  the late half keeps two thirds of its escape, which is the shape the early metrics asked for. 8 still leaves
+  3.5% early, 12 costs another third of the late half
+- **The pair-charge share reproduces too**: the refund is a median 48.3% of the board's whole pair charge early
+  against 24.2% late, and the median candidate range where it fires is 15.0 eval early against 48.0 late
+- **But escape is flat in fullness**, 8.8% / 10.7% / 10.0% / 11.4% / 20.0% over the buckets 0-7 / 8-11 / 12-15 /
+  16-19 / 20-23 fruits. The gate is not cutting a region where the rule does less; it cuts **half the escape
+  proportionally**, and what justifies it is the charge share above, not escape density. So 5.0% is what an A/B
+  gets to work with, against the 10.2% of the ungated rule that was already null
+- **The board fullness is now a column of the screen's rows** (`fruits`, `crown`), because a gate cannot be swept
+  from a cache that only holds breakdowns, and a collection is 27 min at `--workers 8`
+
+**Trap: the branch this section calls "kept unmerged" was not kept.** Its ref was gone; the commits survived only
+in the reflog (`git reflog | grep rung`) and were recovered onto `rung-refund-gate`. If a section says a branch is
+kept, check that it still exists before planning around it.
+
 ### Measured and dropped: continuous corner and height terms (2026-09-05)
 
 Clears three terms' worth of the homework left by [the measurement of V's features](#measured-v-predicts-the-next-100-moves-n100-2026-08-30):
