@@ -860,7 +860,9 @@ win/loss 44/56, score CI [-240.4, +4.1], required n 146.
   was started twice and stopped twice because the machine was needed, and **the old code wrote `--out` only at
   the end, so neither attempt left anything** (that is what `--resume` was added for). So this stands where the
   [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) case stood before it was run: **a required n written
-  down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer
+  down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer.
+  The variant it needs (the term cut, the error on **both** sides) is `_apply_variant` on branch
+  `foreign-aim-off`, and the raw rows of band 1 are `artifacts/ab_aim_off_noise10_n100.json`
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
 side A `baseline_yvso6_n100.json`.
