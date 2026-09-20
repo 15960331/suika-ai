@@ -760,6 +760,49 @@ each weight could be swept alone.
 - The 2026-09-15 line "no nonzero multiplier reaches 12% on the current policy" was already the verdict. These
   four runs cost about five hours and confirmed it. **Read the screen ceiling before spending a night on a weight**
 
+### Measured: the foreign_aim threshold and its removal (2026-09-20)
+
+The line above says the filters' level is not tunable and **only their definition or removal can matter**.
+This is that measurement for `foreign_aim`, the term with the largest leverage in the repo (32.1% of picks
+leave the two-ply band when it is cut, against 27.8% for `size_order_pair` and under 10% for everything else).
+
+**The definition is one number**: `FOREIGN_AIM_CENTER_FRAC`, how far off the center below still counts as
+"directly above", in units of that fruit's radius. A multiplier sweep cannot see it, and recollecting per value
+costs a whole collection, so `foreign_aim_geometry` splits the geometry out of the penalty and the screen keeps
+it per candidate. Every threshold is then analytic (425 positions, seeds 910000-5, held ply; the committed
+0.20 reproduces the cached pick in all 425, which is the check that the reconstruction is right).
+
+| frac | candidates filtered | moves change | escapes the band |
+|---|---|---|---|
+| 0.00 | 2.5% | 24.9% | **24.0%** |
+| 0.10 | 10.4% | 17.2% | **16.2%** |
+| 0.15 | 14.7% | 8.2% | 7.5% |
+| **0.20 (committed)** | 17.7% | - | - |
+| 0.30 | 25.7% | 13.9% | 3.8% |
+| 0.40 | 33.4% | 26.4% | 7.3% |
+| 0.60 | 47.5% | 39.5% | 13.4% |
+| 1.00 | 69.3% | 54.1% | 26.6% |
+
+**The threshold has more leverage than any weight.** Weight tuning tops out near 12% and was mostly 5-9% when
+A/B'd; here both directions pass 7% within one step of the committed value. Definitions are where the leverage
+is, and no screen in this repo looked at one before.
+
+**Both directions are null** (`compare_b_only.py`, side A `baseline_yvso6_n100.json`, n=100 each, cap 400,
+0 truncated, ~2.5 h each at `--workers 6-8`):
+
+| Variant | escape | score | t | other |
+|---|---|---|---|---|
+| 0.20 -> 0.40 (wider) | 7.3% | 2620.1 -> 2606.1 (-0.5%) | -0.20 | `early_score` -1.1% (t=-1.66), cascades -2.4%, win/loss 52/48 |
+| 0.20 -> 0.10 (tighter) | 16.2% | 2620.1 -> 2644.6 (+0.9%) | 0.33 | cascades +2.8%, merges +0.9%, steps +0.6%, **win/loss 59/41** |
+
+- **The tighter side leans on every metric and on the head-to-head**, which is the shape that has fooled this
+  repo twice ([the 8/16 n=8 preview](#adopted-widen-the-lookahead-to-816-2026-09-05), the RL n=50 read). The
+  required n for the observed +24.4 at SD 739 is about **3500 episodes**. **Decided against, on the spot**: a
+  gain that needs 3500 games to see is not worth a second band, and the fair reading of "+0.9% at n=100" is
+  "smaller than this protocol can measure", not "positive"
+- **Escape does not predict sign, only size.** 16.2% and 7.3% escape on the same term, one direction each, and
+  both land inside the noise. Escape remains a necessary condition and nothing more
+
 ### Split composite terms into sub-terms (2026-08-21)
 
 Of the 7 terms in the table above, `size_order` and `big_layout` are **sums of two rules of different nature**,
