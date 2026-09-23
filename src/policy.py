@@ -42,6 +42,12 @@ HELD_TOP = 8
 # Candidate spacing of the next lookahead. Coarser than held (CANDIDATE_STEP).
 # Setting it back to 32 keeps 96.2% of moves the same while the cost drops from 3.6 → 2.6x.
 NEXT_CANDIDATE_STEP = 16.0
+# Boards of `lookahead_top` whose fruits all match within this many px share one next lookahead (the reply of the
+# one with the higher held eval). The 8 boards are ~3.6 distinct at 1 px, so the lookahead, 86% of a move, runs on
+# fewer than half of them and a move takes half the time. Boards 0.5 px apart can get replies 39 apart: below ~1 px
+# the reply is physics jitter, not a property of the board, and the A/B was null on every metric
+# (NOTES 'Where the frames of a drop go'). 0.0 folds only identical boards, i.e. no folding.
+LOOKAHEAD_FOLD_PX = 1.0
 # Uniform spacing of held candidates. Coarser puts the spot directly above a dangerous pile among the candidates, so do not raise it
 # (test_avoids_dangerous_tall_stack failed at 20). The per-move budget is put on the lookahead side
 # (`HELD_TOP`), so this is not the place to cut for speed.
@@ -184,21 +190,62 @@ def two_ply_values(
     stays out so `scripts/value_escape.py` can measure it against exactly this value. Rows need not come from
     `lookahead_top`; `scripts/order_breaks.py` scores arbitrary columns with it.
     """
-    # Candidates are coarser than held. Pass the boards all at once. Running one board at a time splits the
-    # units sent to the pool per board, and workers sit idle in the last wave.
     if obs.next_type is None:
         next_scores = [0.0] * len(rows)
     else:
-        next_scores = _best_next_scores(
-            [after for _eval, _x, after, _score in rows],
-            obs.next_type,
-            step=NEXT_CANDIDATE_STEP,
-            pool=pool,
+        heads, head_of = _fold_boards([after for _eval, _x, after, _score in rows])
+        # Candidates are coarser than held. Pass the boards all at once. Running one board at a time splits the
+        # units sent to the pool per board, and workers sit idle in the last wave.
+        head_scores = _best_next_scores(
+            [rows[i][2] for i in heads], obs.next_type, step=NEXT_CANDIDATE_STEP, pool=pool
         )
+        next_scores = [head_scores[k] for k in head_of]
     return [
         held_eval + NEXT_DISCOUNT * next_score
         for (held_eval, _x, _after, _score), next_score in zip(rows, next_scores)
     ]
+
+
+def _fold_boards(boards: list[list[Fruit]]) -> tuple[list[int], list[int]]:
+    """(index of each fold's head, which fold each board belongs to), folding at `LOOKAHEAD_FOLD_PX`.
+
+    Boards are taken in the given order (held-eval order), so a fold's head is its board with the highest held eval.
+    """
+    heads: list[int] = []
+    head_of: list[int] = []
+    for i, board in enumerate(boards):
+        for k, h in enumerate(heads):
+            shift = board_shift(boards[h], board)
+            if shift is not None and shift <= LOOKAHEAD_FOLD_PX:
+                head_of.append(k)
+                break
+        else:
+            head_of.append(len(heads))
+            heads.append(i)
+    return heads, head_of
+
+
+def board_shift(a: list[Fruit], b: list[Fruit]) -> float | None:
+    """The difference between two boards. None if the type lists differ (a different merge outcome = a different board).
+
+    If the same, the max shift (px) when same-type fruits are matched nearest first. Greedy matching
+    is not optimal, but it is enough to separate jitter (under 1px) from a choice (a dozen px or more).
+    """
+    if len(a) != len(b) or sorted(f.type for f in a) != sorted(f.type for f in b):
+        return None
+    used: set[int] = set()
+    worst = 0.0
+    for fa in a:
+        best, best_d = -1, math.inf
+        for j, fb in enumerate(b):
+            if j in used or fb.type != fa.type:
+                continue
+            d = math.hypot(fa.x - fb.x, fa.y - fb.y)
+            if d < best_d:
+                best, best_d = j, d
+        used.add(best)
+        worst = max(worst, best_d)
+    return worst
 
 
 def _value_bonus(

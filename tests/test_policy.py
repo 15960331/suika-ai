@@ -989,3 +989,46 @@ def test_held_eval_is_the_mean_over_the_aim_spread(monkeypatch) -> None:
     assert held_eval == pytest.approx(sum(evals) / 3)
     exact_after, _eval, exact_score = pol._held_eval(obs, x, cherry_r)
     assert (after, score) == (exact_after, exact_score)
+
+
+def _floor_board(xs_types: list[tuple[float, int]], dx: float = 0.0) -> list[Fruit]:
+    return [
+        Fruit(type=t, x=x + dx, y=NORMALIZED_HEIGHT - fruit_radius(t), radius=fruit_radius(t), confidence=100.0)
+        for x, t in xs_types
+    ]
+
+
+def test_board_shift_separates_jitter_from_a_different_board() -> None:
+    board = _floor_board([(60.0, 3), (200.0, 1), (320.0, 0)])
+    assert pol.board_shift(board, _floor_board([(60.0, 3), (200.0, 1), (320.0, 0)], dx=0.4)) == pytest.approx(0.4)
+    assert pol.board_shift(board, _floor_board([(60.0, 3), (200.0, 1), (330.0, 0)])) == pytest.approx(10.0)
+    # A different merge outcome is a different board however close the fruits sit.
+    assert pol.board_shift(board, _floor_board([(60.0, 3), (200.0, 1), (320.0, 1)])) is None
+
+
+def test_near_identical_lookahead_boards_share_one_reply(monkeypatch) -> None:
+    """Boards within `LOOKAHEAD_FOLD_PX` get the reply of the one with the higher held eval, looked ahead once."""
+    board = _floor_board([(60.0, 3), (200.0, 1), (320.0, 0)])
+    jittered = _floor_board([(60.0, 3), (200.0, 1), (320.0, 0)], dx=0.4)
+    other = _floor_board([(60.0, 3), (260.0, 1), (320.0, 0)])
+    rows = [(1.0, 100.0, board, 0.0), (0.9, 110.0, jittered, 0.0), (0.8, 250.0, other, 0.0)]
+    obs = _obs(held_type=0, fruits=(), next_type=2)
+    looked: list[int] = []
+    real = pol._best_next_scores
+
+    def counting(boards, next_type, **kw):
+        looked.append(len(boards))
+        return real(boards, next_type, **kw)
+
+    monkeypatch.setattr(pol, "_best_next_scores", counting)
+    monkeypatch.setattr(pol, "LOOKAHEAD_FOLD_PX", 1.0)
+    folded = pol.two_ply_values(obs, rows)
+    assert looked == [2]
+    # Same reply: the values differ exactly by the held evals.
+    assert folded[0] - folded[1] == pytest.approx(0.1)
+
+    monkeypatch.setattr(pol, "LOOKAHEAD_FOLD_PX", 0.0)
+    exact = pol.two_ply_values(obs, rows)
+    assert looked[-1] == 3
+    # The head and a board unlike the others keep their own reply.
+    assert (folded[0], folded[2]) == (exact[0], exact[2])

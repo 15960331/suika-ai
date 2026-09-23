@@ -9,6 +9,7 @@ by the route its own section names.
 | Question | Verdict | Where |
 |---|---|---|
 | Widen the search past 8/16 (16/8 and beyond) | **Won't do.** The moves it changes stay inside the two-ply band | [link](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) |
+| Fold near-identical lookahead boards (`LOOKAHEAD_FOLD_PX` 1.0) | **Adopted.** Null at n=50 (CI -7% to +8%) for 0.42x the time; above 1 px untested | [link](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23) |
 | Expand a third ply | **Null** at n=50. 86% of its changed moves swap inside the band | [link](#measured-and-dropped-third-ply-expectation-2026-09-11) |
 | Deepen the lethal filter to two plies | **Won't do.** No dangerous position splits on it | [link](#wont-do-deepen-the-lethal-filter-to-two-plies-2026-08-20) |
 | Reorder candidates inside the tie band | **No effect** (n=133). The band is indifferent | [link](#settled-the-tie-band-really-is-indifferent-2026-08-19) |
@@ -49,7 +50,7 @@ by the route its own section names.
 - [New term: pit](#measured-when-adding-a-new-term-pit-2026-08-23) ← most recent addition
 - [How to measure](#how-to-measure-traps-we-keep-stepping-in) ← read before reporting numbers
 - [Adopted: widen the lookahead to 8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) ← widened the search
-- [Where the frames of a drop go](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23) ← 12.8% of drops never settle (endless floor roll); the 8 lookahead boards are ~3.6 distinct at 1 px
+- [Where the frames of a drop go](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23) ← 12.8% of drops never settle (endless floor roll); **adopted folding the lookahead boards at 1 px (0.42x time)**
 - [Measured and dropped: third-ply expectation](#measured-and-dropped-third-ply-expectation-2026-09-11) ← a deeper search only reshuffles inside the band
 - [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) ← **do not propose 16/8 again**; what would reopen it is written there
 - [Settled: the tie band really is indifferent](#settled-the-tie-band-really-is-indifferent-2026-08-19) ← the dead end of weight tuning
@@ -687,7 +688,7 @@ x0.0 is with that term cut.
 **Conclusion: bootstrap is somewhere weight tuning cannot get out of.**
 The inside of the band is indifferent, the weights deciding who enters the band have no leverage, new count terms do not move
 inside the band, new continuous terms only move inside it, and the road of a deeper search was
-[measured and shelved on 08-17](#run-cost-faster-physics-and-search-width-2026-08-17).
+measured and shelved on 08-17 (and adopted at n=250 on 09-05 →[Adopted](#adopted-widen-the-lookahead-to-816-2026-09-05)).
 To go further it is either **the definition on the side that decides who enters the band** (not weights, but what counts as a penalty), or
 an evaluator that sees differences the current features cannot (a learned value function).
 This matches how [Policy (bootstrap) design](#policy-bootstrap-design) has positioned it from the start:
@@ -1689,31 +1690,17 @@ Notes:
 
 ### Run cost: faster physics and search width (2026-08-17)
 
-The search cost is essentially the number of `simulate_drop` calls. `HELD_TOP` / `NEXT_CANDIDATE_STEP` /
-`CANDIDATE_STEP` decide the run time. The current move is **248ms** (lowering `CANDIDATE_STEP` to
-3 gives 540ms. Measured and reverted
-→[Candidate spacing and the merge window](#candidate-spacing-and-the-merge-window-2026-08-22)).
+The search cost is essentially the number of `simulate_drop` calls, so `HELD_TOP` / `NEXT_CANDIDATE_STEP` /
+`CANDIDATE_STEP` / `LOOKAHEAD_FOLD_PX` decide the run time. Changes that make the physics or the search cheaper
+without changing play are not A/B'd; they are checked like this:
 
-**Faster physics: the unit cost went from 9.42ms → 3.86ms (2.44x).** Play is completely unchanged, so
-score was not measured. 99.2% of `choose_x` is `simulate_drop` (72 calls per move), and
-**57.9% of that was `_find_merge_pair`**. On a 10-fruit board it was called 55,104 times per drop
-and **returned None 100% of the time**. `_MergeScan` (skipping the scan by computing from the gap of the nearest same-type pair and the max speed
-"how many more substeps contact is impossible") brought it from 55,104 → 3,717 calls
-for 4.43ms, and reading `_all_quiet` from the back and similar changes gave 3.86ms.
-
-- The lower bound on the time for a gap to close comes from the positive root of `g*T² + 2vT = gap`, since speed only increases through gravity
-  (`elasticity=0`). Push-out corrections do not show up in `body.velocity`, so
-  a 60px/s margin (`SCAN_SPEED_MARGIN`) on the speed and a cap of 16 substeps are applied
 - **How it was verified (for this kind of change, score is not measured)**: record the x / y of every fruit after each move
   with `repr()`, together with the chosen x, score and merge count, and **compare byte for byte** with the output of a master
-  worktree. 3 seeds × 70 moves and 2 seeds × 170 moves all matched. If the skip is too long by even
-  one substep, a merge shifts and every later trajectory changes, so it is a sensitive check
-- **That "physics ~62%" was mostly pymunk's Python layer, not Chipmunk** (2026-09-17). cProfile split it:
-  `cpSpaceStep` itself was 29% of `simulate_drop`, the `Space.step` wrapper around it 17%, and the Vec2d built
-  by every `body.position` / `.velocity` read in the scan and quiet gate most of the rest. Calling the C
-  functions directly (`sim_physics._cp`) took a move from 990-996ms → 821-851ms single-thread
-  (2 seeds × 60 moves, twice), byte-identical over 3 seeds × 150 moves. After it, `cpSpaceStep` is 44%,
-  the quiet gate 21%, the scan 16%. pymunk is pinned because this reads its private internals
+  worktree. A few hundred moves over 3 seeds is enough: one substep of difference shifts a merge and every
+  later trajectory changes, so it is a sensitive check
+- **Where a drop's time goes** (cProfile, 2026-09-17, after the direct C calls `sim_physics._cp`):
+  `cpSpaceStep` 44%, the quiet gate 21%, the merge scan 16%. The rest of the Python layer was already cut; what
+  is left in Python is the gate and the scan. pymunk is pinned because the hot path reads its private internals
 - **Memoizing `simulate_drop_held` saves only ~5%** (2026-09-23). A drop is a pure function of the board, the type
   and the column, so repeats are served from a memo: `SimEnv.step` replaying the chosen column, and the next
   lookahead on the chosen board asking for columns the following move's held candidates ask for again. Only
@@ -1723,14 +1710,6 @@ for 4.43ms, and reading `_all_quiet` from the back and similar changes gave 3.86
 - **Python 3.14 alone is worth ~5%** (990 → 946ms, byte-identical, pytest and dxcam fine on 3.14), and ~23%
   together with the direct C calls. Not adopted yet: it needs the venv rebuilt, numpy 2.2 → 2.5 and the
   global ruff / basedpyright / vulture moved along
-
-**Search width 8/16 was measured and shelved at n=100 on 2026-08-17, and remeasured at n=250 on 2026-09-05
-and adopted** →[Adopted: widen the lookahead to 8/16](#adopted-widen-the-lookahead-to-816-2026-09-05).
-The numbers then were score +3.8% (t=1.68, not significant), `cascades` +6.6% (t=2.36),
-type10 reached 12/100 → 20/100, and **the reason for shelving was "not significant and 3.68x the cost"**.
-It was folded without running to the required n≈136 that had been written down.
-
-- **Follow this order (minutes of screening → hours of A/B) from now on too**
 
 ### Measured: where the frames of a drop go, and how alike the lookahead boards are (2026-09-23)
 
@@ -1751,7 +1730,7 @@ Two single-thread screens before choosing the next speed-up. 4 seeds (910000-3) 
   contacts is cheaper than a settling pile), so both shares are upper bounds on time
 
 **How alike the `HELD_TOP` boards are** (boards clustered in held-eval order when every same-type fruit matches
-within the threshold, as `value_escape._board_shift` measures; each board then takes its cluster head's reply):
+within the threshold, as `policy.board_shift` measures; each board then takes its cluster head's reply):
 
 | threshold | distinct boards of 8 (mean) | next calls saved | whole move | move changes | escapes the two-ply band |
 |---|---|---|---|---|---|
@@ -1764,7 +1743,13 @@ within the threshold, as `value_escape._board_shift` measures; each board then t
 - **Boards within 0.5 px can still get replies up to 39 apart** (p90 0.06, max 39.5). The reply is chaotic in
   sub-px differences of the board, so today's pick among near-identical boards is partly decided by physics jitter.
   "Escapes the band" above is measured against those jittered values, so it overstates what folding loses
-- Not built or A/B'd yet. Folding at 0.5-1 px halves the move for 3-4% changed moves
+- **Adopted: `policy.LOOKAHEAD_FOLD_PX` = 1.0.** On the same positions (seeds 642746 / 212721 × 120) a move takes
+  **779 → 400 ms (0.51x)** with 229/240 moves unchanged. **A/B at n=50** (seeds 61073-61122, `--max-steps 400`):
+  **null on every metric**, as a speed change should be. score 2600 → 2610 (+0.4%, t=0.10, 95% CI -7.1% to
+  +7.9%), steps +0.1%, merges +0.3%, cascades -0.4%, max_type -0.4% (t=-0.42), early_score -0.2% (t=-0.83),
+  win/loss 24/26; wall time 0.42x. **Read it as non-inferiority, not "no effect"**: the CI rules out a loss above
+  ~7%, and ±100 points would need n≈181, which was not run. Thresholds above 1 px were not A/B'd.
+  The committed constant plays byte-identically to the A/B's run-time variant (3 seeds × 150 moves)
 
 ### Adopted: widen the lookahead to 8/16 (2026-09-05)
 
@@ -2149,7 +2134,7 @@ hits the same ceiling as the teacher. The inside of the band was measured as tru
 "how many points were actually scored from that board onward".
 
 **The road of deepening the search to 2-4 moves is not taken.** It was part of the same point, but
-[Run cost](#run-cost-faster-physics-and-search-width-2026-08-17) showed width 8/16 at +3.8%,
+the 08-17 run of width 8/16 ([Adopted](#adopted-widen-the-lookahead-to-816-2026-09-05)) showed +3.8%,
 3.68x the cost, not significant at n=100, and
 in [the lethal filter](#wont-do-deepen-the-lethal-filter-to-two-plies-2026-08-20) candidates split at two plies
 in 0/10 cases for over 30x the search. **"The branching point is 3 or more moves earlier" was written

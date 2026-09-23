@@ -97,31 +97,8 @@ def _position(obs: Observation, seed: int, step: int) -> Position | None:
     )
 
 
-def _board_shift(a: list[Fruit], b: list[Fruit]) -> float | None:
-    """The difference between two boards. None if the type lists differ (a different merge outcome = a different board).
-
-    If the same, the max shift (px) when same-type fruits are matched nearest first. Greedy matching
-    is not optimal, but it is enough to separate jitter (under 1px) from a choice (a dozen px or more).
-    """
-    if sorted(f.type for f in a) != sorted(f.type for f in b):
-        return None
-    used: set[int] = set()
-    worst = 0.0
-    for fa in a:
-        best, best_d = -1, float("inf")
-        for j, fb in enumerate(b):
-            if j in used or fb.type != fa.type:
-                continue
-            d = float(np.hypot(fa.x - fb.x, fa.y - fb.y))
-            if d < best_d:
-                best, best_d = j, d
-        used.add(best)
-        worst = max(worst, best_d)
-    return worst
-
-
 def _same_board(a: list[Fruit], b: list[Fruit]) -> bool:
-    shift = _board_shift(a, b)
+    shift = pol.board_shift(a, b)
     return shift is not None and shift <= SAME_BOARD_PX
 
 
@@ -132,7 +109,7 @@ def _distinct_boards(boards: list[list[Fruit]]) -> tuple[int, list[float | None]
         if not any(_same_board(board, rep) for rep in reps):
             reps.append(board)
     shifts = [
-        _board_shift(reps[i], reps[j])
+        pol.board_shift(reps[i], reps[j])
         for i in range(len(reps))
         for j in range(i + 1, len(reps))
     ]

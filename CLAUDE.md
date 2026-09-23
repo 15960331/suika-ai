@@ -116,8 +116,10 @@ Ask everything in one go. Include the options and a recommendation, and keep doi
   `Python310\Scripts`, so the bare names work even with the venv active
 - `main.py` grabs the real game screen and input. Agents do not launch it on their own.
   Check behavior on the sim side under `scripts/`
-- **Scripts that run the sim became several times slower with the 2026-09-05 lookahead widening**
-  (the cost of one `choose_x` move carries straight over →[Adopted](NOTES.md#adopted-widen-the-lookahead-to-816-2026-09-05)).
+- **The cost of one `choose_x` move carries straight over to every script that runs the sim, and it has moved
+  more than once**: several times slower with the 2026-09-05 lookahead widening
+  (→[Adopted](NOTES.md#adopted-widen-the-lookahead-to-816-2026-09-05)), about half again with lookahead folding
+  on 2026-09-23 (→[NOTES](NOTES.md#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23)).
   Do not estimate from remembered run times
 
 ## Common commands
