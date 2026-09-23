@@ -49,6 +49,7 @@ by the route its own section names.
 - [New term: pit](#measured-when-adding-a-new-term-pit-2026-08-23) ← most recent addition
 - [How to measure](#how-to-measure-traps-we-keep-stepping-in) ← read before reporting numbers
 - [Adopted: widen the lookahead to 8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) ← widened the search
+- [Where the frames of a drop go](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23) ← 12.8% of drops never settle (endless floor roll); the 8 lookahead boards are ~3.6 distinct at 1 px
 - [Measured and dropped: third-ply expectation](#measured-and-dropped-third-ply-expectation-2026-09-11) ← a deeper search only reshuffles inside the band
 - [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) ← **do not propose 16/8 again**; what would reopen it is written there
 - [Settled: the tie band really is indifferent](#settled-the-tie-band-really-is-indifferent-2026-08-19) ← the dead end of weight tuning
@@ -399,6 +400,11 @@ n=1, and all this one game can say is "it was on the floor when it formed".
 What to look at is the path that loses the corner floor through cascade recoil, and the watermelon leaving the corner through merge recoil.
 
 ## Open tasks
+
+**Sim fidelity**
+- **Fruits on a flat floor never stop rolling in the sim**, so 12.8% of drops run to `MAX_STEPS` and the board is
+  exported mid-roll, then restarted at rest by the next drop. Early game it is ~40% of drops. Unresolved; it is a
+  physics change and needs asking →[Where the frames of a drop go](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23)
 
 **Vision**
 - `10.png`: similar-color mask fusion + a strawberry outside the frame. Needs a redesign of the cropping; worse value for effort than policy / held
@@ -1725,6 +1731,40 @@ type10 reached 12/100 → 20/100, and **the reason for shelving was "not signifi
 It was folded without running to the required n≈136 that had been written down.
 
 - **Follow this order (minutes of screening → hours of A/B) from now on too**
+
+### Measured: where the frames of a drop go, and how alike the lookahead boards are (2026-09-23)
+
+Two single-thread screens before choosing the next speed-up. 4 seeds (910000-3) × 150 moves = 600 positions,
+159,377 physics runs. Per move the held ply makes 39 physics calls and the next lookahead 242 (**86% of the move**).
+
+**Frames per drop**: mean 151, median 136, p90 240 (= `MAX_STEPS`, the 4 s cap).
+
+- **12.8% of runs never settle and stop at `MAX_STEPS`; they hold 20.2% of all frames.** It is concentrated in the
+  early game (~40% of runs over the first ~30 moves). Diagnosed on seed 910000 moves 3 / 8 / 15: a fruit lying on the
+  flat floor keeps rolling at 5-35 px/s with angular speed above `SLEEP_ANG`. Chipmunk has no rolling resistance, so
+  on a flat floor nothing takes the roll out, and the quiet gate never opens. The exported board then has that fruit
+  mid-floor, and the next drop starts it again at rest. **This is a fidelity question as much as a cost one**: the
+  real game's fruits do stop. Not touched (a physics change; it ripples into `SimEnv` and every measurement)
+- **The final quiet window (`SLEEP_FRAMES` 45) is 25.9% of all frames** (32.5% of the frames of runs that settle).
+  Inside that window the largest fruit drift is p50 0.13 px, p90 0.63 px (the gate caps it at `SLEEP_DRIFT` 1 px).
+  Shortening it to 15 frames would drop at most ~17% of frames. Frames are not equal in cost (a fall with few
+  contacts is cheaper than a settling pile), so both shares are upper bounds on time
+
+**How alike the `HELD_TOP` boards are** (boards clustered in held-eval order when every same-type fruit matches
+within the threshold, as `value_escape._board_shift` measures; each board then takes its cluster head's reply):
+
+| threshold | distinct boards of 8 (mean) | next calls saved | whole move | move changes | escapes the two-ply band |
+|---|---|---|---|---|---|
+| 0.5 px | 4.21 | 47.9% | 41.3% | 2.8% | 11/600 |
+| 1 px | 3.57 | 55.9% | 48.2% | 4.3% | 15/600 |
+| 2 px | 3.08 | 62.0% | 53.5% | 5.5% | 19/600 |
+| 5 px | 2.57 | 68.3% | 58.9% | 7.5% | 31/600 |
+
+- Early boards are more distinct (4.7 at 1 px over moves 1-40, 3.0-3.2 afterwards)
+- **Boards within 0.5 px can still get replies up to 39 apart** (p90 0.06, max 39.5). The reply is chaotic in
+  sub-px differences of the board, so today's pick among near-identical boards is partly decided by physics jitter.
+  "Escapes the band" above is measured against those jittered values, so it overstates what folding loses
+- Not built or A/B'd yet. Folding at 0.5-1 px halves the move for 3-4% changed moves
 
 ### Adopted: widen the lookahead to 8/16 (2026-09-05)
 
