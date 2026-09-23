@@ -96,11 +96,9 @@ def _drop_inversion(before: list[Fruit], drop_type: int, x: float, sign: int) ->
 
 def _two_ply(obs: Observation, x: float, held_r: float) -> tuple[float, float]:
     """(two-ply value, discounted best reply) of one held column, as choose_x scores it."""
-    held_eval, _x, after, _score = pol._held_eval_job(obs, held_r, x)
-    reply = 0.0
-    if obs.next_type is not None:
-        reply = pol._best_next_scores([after], obs.next_type, step=pol.NEXT_CANDIDATE_STEP)[0]
-    return held_eval + pol.NEXT_DISCOUNT * reply, pol.NEXT_DISCOUNT * reply
+    row = pol._held_eval_job(obs, held_r, x)
+    value = pol.two_ply_values(obs, [row])[0]
+    return value, value - row[0]
 
 
 def _inspect(obs: Observation, x: float, min_gap: float, eps: float) -> _Break | None:

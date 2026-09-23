@@ -39,8 +39,7 @@ from scripts import _positions
 from scripts._bootstrap import ROOT
 from src import policy as pol
 from src.observe import Observation
-from src.policy import choose_x, rank_candidates
-from src.reward import is_lost
+from src.policy import rank_candidates
 from src.training.features import FEATURE_NAMES, board_features
 from src.training.value import LinearValue, load as load_value
 from src.vision.state import Fruit
@@ -74,40 +73,20 @@ class Position:
 def _position(obs: Observation, seed: int, step: int) -> Position | None:
     """The candidate table of one position.
 
-    The candidate order and the `HELD_TOP` cut must be the same as `choose_x` or the band definition
-    breaks, so the result of `rank_candidates` is used as is, the move is decided by `choose_x`
-    and the two are checked against each other (the move-selection rules are not copied here).
+    The candidate order, the `HELD_TOP` cut and the two-ply value are taken from `policy` itself
+    (`lookahead_top`, `two_ply_values`) or the band definition drifts from what `choose_x` compares.
     """
     assert obs.held_type is not None
+    # The teacher is the argmax of the two-ply value, which is choose_x's pick only without the λ·V bonus.
+    assert pol.VALUE_MODEL is None or pol.VALUE_WEIGHT == 0.0
     ranked = rank_candidates(obs)
-    if not ranked:
-        return None
-    x = choose_x(obs, ranked=ranked)
-
-    alive = [row for row in ranked if not is_lost(row[2])]
-    if alive:
-        ranked = alive
-    top = ranked[: pol.HELD_TOP]
+    top = pol.lookahead_top(ranked)
     if len(top) < 2:
         return None
-
     boards = [after for _eval, _x, after, _score in top]
-    if obs.next_type is None:
-        next_scores = [0.0] * len(top)
-    else:
-        next_scores = pol._best_next_scores(
-            boards, obs.next_type, step=pol.NEXT_CANDIDATE_STEP
-        )
-    values = np.array(
-        [
-            held_eval + pol.NEXT_DISCOUNT * next_score
-            for (held_eval, _x, _after, _score), next_score in zip(top, next_scores)
-        ]
-    )
-    # Aggregating while it is off breaks the definition of the band itself, so do not proceed silently.
+    values = np.array(pol.two_ply_values(obs, top))
+    # np.argmax keeps the first of equal values, as choose_x does.
     teacher = int(np.argmax(values))
-    if top[teacher][1] != x:
-        raise SystemExit(f"two-ply argmax differs from choose_x: {top[teacher][1]} != {x}")
     return Position(
         seed=seed,
         step=step,

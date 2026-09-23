@@ -143,33 +143,62 @@ def choose_x(
     if not ranked:
         return NORMALIZED_WIDTH / 2
 
-    # Dying moves are not compared by eval. Expressed as a penalty, the amount saved by avoiding a dirty board
-    # outweighs the weight of death and it commits suicide (5 cases in 428 positions, chosen while 30-45 living moves existed).
-    # The difference was up to 261, so no finite penalty is enough.
-    alive = [row for row in ranked if not is_lost(row[2])]
-    if alive:
-        ranked = alive
-
-    # The next lookahead covers only the top held eval (the physics is heavy). Candidates are coarser than held.
-    # Pass the top boards all at once. Running one board at a time splits the units sent to the pool per board,
-    # and workers sit idle in the last wave.
-    top = ranked[:HELD_TOP]
-    boards = [after for _eval, _x, after, _score in top]
-    if obs.next_type is None:
-        next_scores = [0.0] * len(top)
-    else:
-        next_scores = _best_next_scores(
-            boards, obs.next_type, step=NEXT_CANDIDATE_STEP, pool=pool
-        )
-    bonus = _value_bonus(boards, obs.fruits)
-    best_x = ranked[0][1]
+    top = lookahead_top(ranked)
+    values = two_ply_values(obs, top, pool=pool)
+    bonus = _value_bonus([after for _eval, _x, after, _score in top], obs.fruits)
+    best_x = top[0][1]
     best_score = -math.inf
-    for (held_eval, x, _after, _score), next_score, v in zip(top, next_scores, bonus):
-        value = held_eval + NEXT_DISCOUNT * next_score + v
+    for (_eval, x, _after, _score), value, v in zip(top, values, bonus):
+        value += v
+        # Strict: among equal values the higher held eval (earlier in `top`) wins.
         if value > best_score:
             best_score = value
             best_x = x
     return best_x
+
+
+def lookahead_top(
+    ranked: list[tuple[float, float, list[Fruit], float]],
+) -> list[tuple[float, float, list[Fruit], float]]:
+    """The rows of `rank_candidates` that `choose_x` compares by two-ply value, in held-eval order.
+
+    Public so the screening scripts cut the table exactly where `choose_x` does instead of restating it.
+    """
+    # Dying moves are not compared by eval. Expressed as a penalty, the amount saved by avoiding a dirty board
+    # outweighs the weight of death and it commits suicide (5 cases in 428 positions, chosen while 30-45 living moves existed).
+    # The difference was up to 261, so no finite penalty is enough.
+    alive = [row for row in ranked if not is_lost(row[2])]
+    # The next lookahead covers only the top held eval (the physics is heavy).
+    return (alive or ranked)[:HELD_TOP]
+
+
+def two_ply_values(
+    obs: Observation,
+    rows: list[tuple[float, float, list[Fruit], float]],
+    *,
+    pool: Executor | None = None,
+) -> list[float]:
+    """held eval + `NEXT_DISCOUNT` × eval of next at its best column, per row of `rank_candidates`.
+
+    This is what `choose_x` maximizes over `lookahead_top`, before the λ·V bonus (`_value_bonus`), which
+    stays out so `scripts/value_escape.py` can measure it against exactly this value. Rows need not come from
+    `lookahead_top`; `scripts/order_breaks.py` scores arbitrary columns with it.
+    """
+    # Candidates are coarser than held. Pass the boards all at once. Running one board at a time splits the
+    # units sent to the pool per board, and workers sit idle in the last wave.
+    if obs.next_type is None:
+        next_scores = [0.0] * len(rows)
+    else:
+        next_scores = _best_next_scores(
+            [after for _eval, _x, after, _score in rows],
+            obs.next_type,
+            step=NEXT_CANDIDATE_STEP,
+            pool=pool,
+        )
+    return [
+        held_eval + NEXT_DISCOUNT * next_score
+        for (held_eval, _x, _after, _score), next_score in zip(rows, next_scores)
+    ]
 
 
 def _value_bonus(
@@ -270,14 +299,6 @@ def _held_eval(
     return after, score - penalties, score
 
 
-def _score(obs: Observation, x: float, held_r: float) -> float:
-    """Score the board after dropping held + the hypothetical best move of next."""
-    after, value, _score = _held_eval(obs, x, held_r)
-    if obs.next_type is not None:
-        value += NEXT_DISCOUNT * _best_next_score(after, obs.next_type)
-    return value
-
-
 def _next_eval_job(fruits: list[Fruit], next_type: int, next_r: float, nx: float) -> float:
     """eval for one next candidate. The unit sent to the pool."""
     # The next after that is unknown. Only same-type fruit in a valley counts for the growing exemption.
@@ -333,17 +354,6 @@ def _best_next_scores(
         scores.append(max(flat[at : at + len(xs)]) if xs else 0.0)
         at += len(xs)
     return scores
-
-
-def _best_next_score(
-    fruits: list[Fruit],
-    next_type: int,
-    *,
-    step: float | None = None,
-    pool: Executor | None = None,
-) -> float:
-    """eval when next is dropped at its best column. For a single board (for `_score` and tests)."""
-    return _best_next_scores([fruits], next_type, step=step, pool=pool)[0]
 
 
 def _evaluate_drop(

@@ -20,7 +20,7 @@ from src.penalties import (
     foreign_aim_penalty,
     ideal_x,
 )
-from src.policy import _candidates, _score, choose_x
+from src.policy import _candidates, choose_x
 from src.training.features import FEATURE_DIM, FEATURE_NAMES, board_features
 from src.training.value import LinearValue
 from src.reward import is_lost, merge_points
@@ -28,6 +28,11 @@ from src.sim.sim_physics import landed_xy, preview_land, simulate_drop, simulate
 from src.vision.classify import fruit_radius
 from src.vision.normalized import NORMALIZED_HEIGHT, NORMALIZED_WIDTH
 from src.vision.state import Fruit
+
+
+def _score(obs: Observation, x: float, held_r: float) -> float:
+    """The two-ply value `choose_x` gives column x, whether or not x makes `lookahead_top`."""
+    return pol.two_ply_values(obs, [pol._held_eval_job(obs, held_r, x)])[0]
 
 
 def _obs(*, held_type: int, fruits: tuple[Fruit, ...] = (), next_type: int | None = None) -> Observation:

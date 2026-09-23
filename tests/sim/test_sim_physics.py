@@ -437,3 +437,4 @@ def test_landed_xy_uses_real_position_when_only_unrelated_pair_merged() -> None:
     # Differs a lot from the geometric estimate (the value the old gate returned).
     est_y = land_y(fruits, drop_x, orange_r)
     assert math.hypot(land_x - drop_x, land_y_ - est_y) > 50.0
+

@@ -177,25 +177,12 @@ def iter_simulate_drop(
 
     The board is not clamped. Not called from choose_x (it exports every step).
     """
-    space, bodies = _build_space(fruits)
-    r = fruit_radius(fruit_type)
-    x = max(r, min(NORMALIZED_WIDTH - r, x))
-    dropped = _add_fruit(space, bodies, fruit_type, x, DROP_START_Y)
-    dropped.is_held_drop = True
-
-    merges = 0
-    merge_types: list[int] = []
-    quiet = _QuietGate()
-    scan = _MergeScan()
-    yield _export_fruits(bodies, clamp=False), merges, list(merge_types)
-
+    drop = _Drop(fruits, fruit_type, x)
+    yield _export_fruits(drop.bodies, clamp=False), drop.merges, list(drop.merge_types)
     for _ in range(MAX_STEPS):
-        stepped, _held_hit = _advance(space, bodies, merge_types, scan)
-        merges += stepped
-        if stepped:
-            quiet.reset()
-        yield _export_fruits(bodies, clamp=False), merges, list(merge_types)
-        if quiet.update(bodies):
+        settled = drop.frame()
+        yield _export_fruits(drop.bodies, clamp=False), drop.merges, list(drop.merge_types)
+        if settled:
             break
 
 
@@ -233,29 +220,51 @@ def simulate_drop_held(
     comes out directly (`landed_xy` switches to a geometric estimate once held disappears, so
     where a merge went cannot be read from there). None when it grew into a watermelon and disappeared.
     """
-    space, bodies = _build_space(fruits)
-    r = fruit_radius(fruit_type)
-    x = max(r, min(NORMALIZED_WIDTH - r, x))
-    dropped = _add_fruit(space, bodies, fruit_type, x, DROP_START_Y)
-    dropped.is_held_drop = True
-    dropped.is_held_lineage = True
-
-    merges = 0
-    merge_types: list[int] = []
-    held_merged = False
-    quiet = _QuietGate()
-    scan = _MergeScan()
-
+    drop = _Drop(fruits, fruit_type, x)
     for _ in range(MAX_STEPS):
-        stepped, held_hit = _advance(space, bodies, merge_types, scan)
-        merges += stepped
-        held_merged = held_merged or held_hit
-        if stepped:
-            quiet.reset()
-        if quiet.update(bodies):
+        if drop.frame():
             break
+    return (
+        _export_fruits(drop.bodies),
+        drop.merges,
+        drop.merge_types,
+        drop.held_merged,
+        _lineage_fruit(drop.bodies),
+    )
 
-    return _export_fruits(bodies), merges, merge_types, held_merged, _lineage_fruit(bodies)
+
+class _Drop:
+    """One drop in progress: the board, the dropped fruit and the counts so far.
+
+    Shared by `simulate_drop_held` (the hot path, final board only) and `iter_simulate_drop` (every frame for
+    view_sim), so the two cannot drift apart in how a drop is run or when it counts as settled.
+    """
+
+    __slots__ = ("space", "bodies", "merges", "merge_types", "held_merged", "_quiet", "_scan")
+
+    def __init__(
+        self, fruits: list[Fruit] | tuple[Fruit, ...], fruit_type: int, x: float
+    ) -> None:
+        self.space, self.bodies = _build_space(fruits)
+        r = fruit_radius(fruit_type)
+        x = max(r, min(NORMALIZED_WIDTH - r, x))
+        dropped = _add_fruit(self.space, self.bodies, fruit_type, x, DROP_START_Y)
+        dropped.is_held_drop = True
+        dropped.is_held_lineage = True
+        self.merges = 0
+        self.merge_types: list[int] = []
+        self.held_merged = False
+        self._quiet = _QuietGate()
+        self._scan = _MergeScan()
+
+    def frame(self) -> bool:
+        """Advance one displayed frame. True once the board has settled."""
+        stepped, held_hit = _advance(self.space, self.bodies, self.merge_types, self._scan)
+        self.merges += stepped
+        self.held_merged = self.held_merged or held_hit
+        if stepped:
+            self._quiet.reset()
+        return self._quiet.update(self.bodies)
 
 
 def _advance(
