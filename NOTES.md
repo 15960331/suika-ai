@@ -859,10 +859,13 @@ win/loss 44/56, score CI [-240.4, +4.1], required n 146.
   [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) case stood before it was run: **a required n written
   down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer.
   The variant it needs (the term cut, the error on **both** sides) is `_apply_variant` on branch
-  `foreign-aim-off`, and the raw rows of band 1 are `artifacts/ab_aim_off_noise10_n100.json`
+  `foreign-aim-off`, and the raw rows of band 1 are `artifacts/ab_aim_off_noise10_n100.json`.
+  **Band 1 is the pre-folding policy**, so pooling a band 2 run on today's master would put two policies in one
+  number: run band 2 from a worktree of the pre-folding commit, or rerun both bands on the current one
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
-side A `baseline_yvso6_n100.json`.
+side A `baseline_yvso6_n100.json` (side A of the pre-folding policy; see the baseline note under
+[aim error](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15)).
 
 | Cut | band escape | score | t | other |
 |---|---|---|---|---|
@@ -1056,9 +1059,12 @@ Cost 1.00 → 1.26 s per move (6 late positions, one process).
   center". Nothing was measured about whether that part helps or hurts
 - **The measured policy and the committed one were checked to match**: 223bfd4 with the A/B's runtime rewrite vs the
   constant committed at 7.0, seeds 910100-2 × 120 moves byte for byte, identical (plain 223bfd4 differs from move 5 on)
-- **Baselines**: play is unchanged, so `artifacts/baseline_yvso6_n100.json` is still side A for the exact sim.
-  `artifacts/baseline_spread7_n50.json` is the spread-7 policy in the exact sim (50 seeds), and the B sides of the runs
-  above are in `artifacts/overnight0915/` for anyone remeasuring the error
+- **Baselines**: `artifacts/baseline_spread7_n50.json` is the spread-7 policy in the exact sim (50 seeds), and the
+  B sides of the runs above are in `artifacts/overnight0915/` for anyone remeasuring the error.
+  **`artifacts/baseline_yvso6_n100.json` stopped being side A on 2026-09-23**, when
+  [folding the lookahead](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23)
+  changed the moves (null on score, win/loss 24/26, so different games). Every run that reused it is still valid
+  against the policy of its own day; **a new side A has to be recorded before the next `compare_b_only`**
 
 **Settled: everything stays exact-aim** (`sim_env.AIM_NOISE_PX` 0, `policy.AIM_SPREAD` 0, 2026-09-15). Every earlier weight
 was tuned in an exact sim, and the error distribution of real play is unmeasured (only the tolerances are known), so ±10 is a
