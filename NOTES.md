@@ -10,6 +10,7 @@ by the route its own section names.
 |---|---|---|
 | Widen the search past 8/16 (16/8 and beyond) | **Won't do.** The moves it changes stay inside the two-ply band | [link](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) |
 | Fold near-identical lookahead boards (`LOOKAHEAD_FOLD_PX` 1.0) | **Adopted.** Null at n=50 (CI -7% to +8%) for 0.42x the time; above 1 px untested | [link](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23) |
+| Widen `HELD_TOP` to 24 after folding (same cost as before folding) | **Won't do, user's call (2026-09-24).** 96% of the moves it changes leave the two-ply band by a median of 12 points, but only 5.1% change: about +3-4% for a night of n=300 | [link](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16) |
 | Expand a third ply | **Null** at n=50. 86% of its changed moves swap inside the band | [link](#measured-and-dropped-third-ply-expectation-2026-09-11) |
 | Deepen the lethal filter to two plies | **Won't do.** No dangerous position splits on it | [link](#wont-do-deepen-the-lethal-filter-to-two-plies-2026-08-20) |
 | Reorder candidates inside the tie band | **No effect** (n=133). The band is indifferent | [link](#settled-the-tie-band-really-is-indifferent-2026-08-19) |
@@ -393,10 +394,6 @@ What to look at is the path that loses the corner floor through cascade recoil, 
 ## Open tasks
 
 **Policy (2026-09-24)**
-- **Widen `HELD_TOP` to 24 and A/B it at n of order 300.** It costs what the policy paid before folding, and 96% of
-  the moves it changes leave the two-ply band by a median of 12 points (the reopening number of
-  [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16)). Expected
-  about +3-4%, which n=100 cannot see. Overturns a Won't-do, so it waits for the user's go
 - **Decide which arena judges tidiness rules.** Two rules (`foreign_aim`, `perch`) are flat or slightly positive to
   cut in the exact sim and cost 5-7% to cut under a +-10px error
   ([the error arena](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20)). Live play has release error
@@ -1930,7 +1927,9 @@ ranked 9th or lower whose two-ply value beats the old best; "wins by > eps" is t
   a reinvestment of the folding saving, not a new expense
 - **The expected size is still small.** Scaled linearly from the 8/16 calibration (12.5% changed for +9%), 5.1%
   changed reads about +3.7%, which n=100 cannot resolve (it sees about +-5%); a clean read needs n of order 300.
-  Not A/B'd: overturning this section needs the user's confirmation first (CLAUDE.md)
+- **Decided against by the user (2026-09-24): the expected gain is too small for the cost.** An n=300 A/B at a
+  move cost 2.3x the current one is a whole night for about +3-4%. The number above stays so the question is not
+  re-measured; the section stays closed. Reopen only with a reason the expected size is larger than this
 - The next-candidate spacing (the "8" of 16/8) is not in the cache and was not measured here
 
 ### Measured and dropped: third-ply expectation (2026-09-11)
