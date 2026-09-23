@@ -880,7 +880,8 @@ win/loss 44/56, score CI [-240.4, +4.1], required n 146.
 
 **Measured: on the folded policy, cutting `foreign_aim` under the error costs 7.2%, significant (n=150,
 2026-09-23).** Fresh seeds (422399-), both sides played, +-10px on both sides, cap 400, 0 truncated, 108 min at
-`--workers 12` (`artifacts/ab_aim_off_noise10_fold_n150.json`, variant on branch `exp-noise-aim-fold`):
+`--workers 12` (`artifacts/ab_aim_off_noise10_fold_n150.json`; the variant is `sim_env.AIM_NOISE_PX = 10.0` on
+both sides and `penalties.FOREIGN_AIM_WEIGHT = 0.0 if enabled else 100.0` in `_apply_variant`):
 
 | Metric | A (kept) | B (cut) | delta | t | 95% CI |
 |---|---|---|---|---|---|
@@ -923,7 +924,8 @@ one of [the corner watermelon path](#the-floor-is-lost-on-cascade-moves), which 
 **Measured: cutting `pit`, `perch` and `bury_lone` on the folded policy (n=100 each, 2026-09-23).** Exact sim,
 seeds 322399-, cap 400, 0 truncated. The `pit` run played both sides, and **its side A is the new saved side A for
 the folded policy** (`artifacts/ab_pit_off_fold_n100.json`); `perch` and `bury_lone` ran B only against it
-(27 min each at `--workers 12`). Variants on branches `exp-cut-pit` / `exp-cut-perch` / `exp-cut-bury-lone`.
+(27 min each at `--workers 12`). Each variant is one line in `_apply_variant`, the weight set to 0.0 on side B.
+The `perch` error-arena run adds `sim_env.AIM_NOISE_PX = 10.0` on both sides.
 
 | Cut | band escape | score | t | other |
 |---|---|---|---|---|
@@ -1338,7 +1340,8 @@ fruit for sitting on the big side even when it is filling the one hollow that ke
 refunds the inversions of **the fruit this move dropped**, and only when it came to rest in a hollow whose walls
 were **already one tier up before the drop** (reading them on the post-drop board would let a fruit count a wall
 it built itself, the loophole `_size_order_exempt` names at move 9 of seed=49140). A refund, not an exemption, so
-the screens can sweep it as its own term. Branch `rung-refund-gate`, unmerged.
+the screens can sweep it as its own term. The code is kept as the tag `archive/rung-refund-gate` (not a branch:
+it is closed, but ~90 lines are not worth rewriting if someone wants to read it).
 
 | Version | band escape | score (n=100) | t | early_score / early_crown |
 |---|---|---|---|---|
