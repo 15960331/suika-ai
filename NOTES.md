@@ -19,7 +19,7 @@ by the route its own section names.
 | Add a learned V to `choose_x` | **Null** at n=150 | [link](#measured-adding-v-to-choose_x-does-not-move-score-n150-2026-09-12) |
 | Predict how a game ends | **Cannot.** The cheap screens are exhausted | [link](#settled-how-a-game-ends-cannot-be-predicted-the-cheap-screens-are-exhausted-2026-08-30) |
 | Tune an existing penalty weight (raise or cut a multiplier) | **Closed.** No nonzero multiplier escapes the band more than ~12%, and the four highest were A/B'd at n=50 with nothing significant and three leaning negative | [link](#remeasured-through-the-two-ply-decision-2026-09-14) |
-| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). **`bury_lone`, `perch`, `pit` and `corner_pocket` have still never been cut** | [five](#measured-one-night-of-ab-runs-2026-08-21), [three](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
+| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). On the folded policy (2026-09-23) `pit` (+2.6%) and `bury_lone` (-0.9%) are null and kept, `corner_pocket` is below an A/B (0.4% band escape), and **`perch` is +3.3% exact (t=1.93, n=200, not significant) but -5.1% under a +-10px error (t=-1.77)**, so kept. Exact-sim nulls or gains on tidiness terms are not deletions: measure the cut under the error | [five](#measured-one-night-of-ab-runs-2026-08-21), [the rest](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
@@ -30,7 +30,7 @@ by the route its own section names.
 | Finer candidate spacing (`CANDIDATE_STEP` 12 -> 3) | **Reverted.** 2.2x the cost, unjudgeable at the n it was run | [link](#measured-and-reverted-candidate_step-12--3) |
 | Chase the 1-3px merge windows | **Stop.** Indistinguishable from overfitting to the sim, and a sim A/B cannot detect that | [link](#remaining-misses-the-1-3px-window-unresolved) |
 | Tune `foreign_aim`'s threshold (`FOREIGN_AIM_CENTER_FRAC` 0.20 -> 0.10 or 0.40) | **Both null** at n=100, although the threshold escapes the two-ply band 7-16%, far more than any weight. Definitions have the leverage; this one still did not pay | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
-| Cut `foreign_aim` | **Keep.** Score-null in the exact sim (+0.6%, 50/50) with the early pile 6.5% taller without it, and **-5.6% with every metric negative under a +-10px aim error**. The n=50 replication of the error arena was declared and never run | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
+| Cut `foreign_aim` | **Keep.** Score-null in the exact sim (+0.6%, 50/50), but **-7.2% (t=-3.22, n=150, every metric significant) under a +-10px aim error** on the folded policy, after -5.6% (t=-1.92) pre-folding. The exact sim undervalues tidiness terms; measure deletions under the error | [link](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Turn `AIM_SPREAD` on, or model the aim error | **Everything stays exact-aim** by decision; the error of live play is unmeasured | [link](#measured-aim-error-costs-a-fifth-of-the-score-2026-09-15) |
 
 **Traps in how things get measured** (these are about method, not about one rule):
@@ -392,6 +392,16 @@ What to look at is the path that loses the corner floor through cascade recoil, 
 
 ## Open tasks
 
+**Policy (2026-09-24)**
+- **Widen `HELD_TOP` to 24 and A/B it at n of order 300.** It costs what the policy paid before folding, and 96% of
+  the moves it changes leave the two-ply band by a median of 12 points (the reopening number of
+  [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16)). Expected
+  about +3-4%, which n=100 cannot see. Overturns a Won't-do, so it waits for the user's go
+- **Decide which arena judges tidiness rules.** Two rules (`foreign_aim`, `perch`) are flat or slightly positive to
+  cut in the exact sim and cost 5-7% to cut under a +-10px error
+  ([the error arena](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20)). Live play has release error
+  of an unmeasured size, so an exact-sim-only verdict on such a rule answers a question live play does not ask
+
 **Sim fidelity**
 - **Fruits on a flat floor never stop rolling in the sim**, so 12.8% of drops run to `MAX_STEPS` and the board is
   exported mid-roll, then restarted at rest by the next drop. Early game it is ~40% of drops. Unresolved; it is a
@@ -460,6 +470,19 @@ got buried here. Read this section before reporting numbers.
   To see a difference, work **per policy** (`compare_policy.py`) instead of per position
 - Do not fix seeds (omitting `--seed` makes them random). Reusing fixed seeds makes a chance collapse
   easy to misread as "reproduced". Compare changes paired on the same seeds
+- **The draw sequence does not predict score, so no covariate can buy power (2026-09-23).** Draws depend on the
+  seed alone (`SimEnv.rng`), so a statistic of them would be a free CUPED-style covariate if it explained anything.
+  Over every saved A/B row (6946 games, 85 policy groups, 1398 seeds, score z-scored within group; ridge on the
+  type shares of the first 50 / 100 / 200 draws, their mean type and the same-type repeat rate; 5-fold CV **by seed**):
+  **out-of-sample R^2 is 0.010 for score** (0.093 for steps). The cherry share of the first 100 draws, suspected at
+  n=20 in [the corner watermelon traces](#the-draws-do-not-decide-corner-watermelons), correlates **-0.013** with
+  score. **Score variance is the trajectory's chaos, not the draws** -- the same thing pairing's r=0.125 (median of
+  42 A/B files) says. There is no cheap variance reduction left to find on the seed side
+- **Score is survival, and survival has no early-death tail (2026-09-23).** On 1300 games of the current policy
+  family (seven n=100 A/B files, both sides): score = 11.25 x steps - 284 at **r=0.974**; steps 5% / 50% / 95% =
+  193 / 259 / 327, with no second mode below. Raising the worst 30% of games to the median would add only 7.1%.
+  **Games end by filling the box at a steady rate, not by rare accidents**, so a change that avoids rare
+  catastrophes has little to gain, and one that slows the fill on every move is what moves the mean
 
 The measuring procedures themselves (how to plug in an A/B is in [CLAUDE.md](CLAUDE.md#when-touching-the-policy-or-training),
 comparisons that do not dirty the working tree are in [git in CLAUDE.md](CLAUDE.md#git)) live there.
@@ -852,16 +875,32 @@ win/loss 44/56, score CI [-240.4, +4.1], required n 146.
   so this is not only about `foreign_aim`: any term whose job is to keep the board tidy against imprecision is
   measured in the one arena where imprecision does not exist. The other cuts measured null on 2026-09-20
   (`merge_big_side`, `bury`) were exact-aim only
-- **Not significant at n=100, and the replication was declared and then not run.** The decision written before
-  running was: one band of n=50 on fresh seeds (322499), pooled to n=150, reported whichever way it lands. It
-  was started twice and stopped twice because the machine was needed, and **the old code wrote `--out` only at
-  the end, so neither attempt left anything** (that is what `--resume` was added for). So this stands where the
-  [8/16](#adopted-widen-the-lookahead-to-816-2026-09-05) case stood before it was run: **a required n written
-  down and not spent**. If you pick it up, it is 50 episodes at seed 322499 and the pooled number is the answer.
-  The variant it needs (the term cut, the error on **both** sides) is `_apply_variant` on branch
-  `foreign-aim-off`, and the raw rows of band 1 are `artifacts/ab_aim_off_noise10_n100.json`.
-  **Band 1 is the pre-folding policy**, so pooling a band 2 run on today's master would put two policies in one
-  number: run band 2 from a worktree of the pre-folding commit, or rerun both bands on the current one
+- **Not significant at n=100 on its own; the planned n=50 band 2 was never run** (started and stopped twice;
+  the old code saved nothing until the end, which is why `--resume` exists). It was overtaken by the run below
+
+**Measured: on the folded policy, cutting `foreign_aim` under the error costs 7.2%, significant (n=150,
+2026-09-23).** Fresh seeds (422399-), both sides played, +-10px on both sides, cap 400, 0 truncated, 108 min at
+`--workers 12` (`artifacts/ab_aim_off_noise10_fold_n150.json`; the variant is `sim_env.AIM_NOISE_PX = 10.0` on
+both sides and `penalties.FOREIGN_AIM_WEIGHT = 0.0 if enabled else 100.0` in `_apply_variant`):
+
+| Metric | A (kept) | B (cut) | delta | t | 95% CI |
+|---|---|---|---|---|---|
+| **score** | 2152.9 | 1998.7 | **-7.2%** | **-3.22** | [-248.7, -59.7] |
+| steps | 221.1 | 208.3 | -5.8% | -3.18 | |
+| merges | 198.7 | 185.0 | -6.9% | -3.37 | |
+| cascades | 20.95 | 18.71 | -10.7% | -4.06 | |
+| max_type | 9.18 | 9.03 | -1.6% | -2.50 | |
+| early_score | 236.4 | 224.4 | -5.1% | -4.36 | |
+
+win/loss 60/90, **every metric significant**. With the pre-folding n=100 (-5.6%, t=-1.92) it is the same answer
+twice, on independent seeds and two versions of the policy (not pooled: different policies).
+
+- **Settled: the exact sim undervalues a term whose job is to keep the board tidy against imprecision.** The same
+  cut is dead flat in the exact sim (+0.6%, 50/50) and costs 7% the moment releases are imprecise. **A verdict
+  of "null in the exact sim" on such a term is a verdict about an arena live play is not in**
+- **This bears on every cut measured in the exact sim**, including those of 2026-09-20/23 below, and on any
+  deletion: **before deleting a rule because its exact-sim cut is null or positive, measure the cut under the error**.
+  `perch` below is the second case: +3.3% exact, -5.1% under the error
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
 side A `baseline_yvso6_n100.json` (side A of the pre-folding policy; see the baseline note under
@@ -875,6 +914,40 @@ side A `baseline_yvso6_n100.json` (side A of the pre-folding policy; see the bas
 **Both null and leaning negative on every metric, so both keep their place** by the same reading as the five
 terms cut in 2026-08-21. `bury`'s `early_score` comes out identical to the last digit, so the term does nothing
 in the first 30 moves at all. **Still never cut: `bury_lone`, `perch`, `pit`, `corner_pocket`.**
+
+**`corner_pocket` is below what an A/B can see (2026-09-23).** On the folded policy (`weight_escape.py`, 469
+positions) cutting it changes 1.9% of moves and **0.4% leave the two-ply band**, so no A/B was run: at that size
+its removal is a no-op for score measurement, not evidence it is dead. The shape it guards is the rare, decisive
+one of [the corner watermelon path](#the-floor-is-lost-on-cascade-moves), which no screen here can weigh.
+`pit` 9.2%, `bury_lone` 6.0% and `perch` 3.4% escape at x0.00 on the same positions.
+
+**Measured: cutting `pit`, `perch` and `bury_lone` on the folded policy (n=100 each, 2026-09-23).** Exact sim,
+seeds 322399-, cap 400, 0 truncated. The `pit` run played both sides, and **its side A is the new saved side A for
+the folded policy** (`artifacts/ab_pit_off_fold_n100.json`); `perch` and `bury_lone` ran B only against it
+(27 min each at `--workers 12`). Each variant is one line in `_apply_variant`, the weight set to 0.0 on side B.
+The `perch` error-arena run adds `sim_env.AIM_NOISE_PX = 10.0` on both sides.
+
+| Cut | band escape | score | t | other |
+|---|---|---|---|---|
+| `pit` (8 -> 0) | 9.2% | 2565.9 -> 2633.8 (+2.6%) | 0.91 | steps +2.2%, merges +2.4%, cascades +1.0%, win/loss 53/47 |
+| **`perch` (16 -> 0)** | 3.4% | 2565.9 -> 2686.3 (**+4.7%**) | **1.87** | CI [-7.6, +248.4]; steps +3.6% (1.72), merges +4.2% (1.81), cascades +3.4%, max_type +0.8%, **win/loss 59/41**; early metrics identical |
+| `bury_lone` (15 -> 0) | 6.0% | 2565.9 -> 2543.4 (-0.9%) | -0.33 | `early_score` +0.8% (t=2.28) and `early_crown` +1.4% (t=3.34) significant, win/loss 52/48 |
+
+- **`pit` and `bury_lone` keep their place** (null; `bury_lone`'s early columns say it changes the early game)
+- **`perch` leaned positive on every metric**, so a replication band and the same cut under the +-10px error were
+  declared before running (it was also the best of three cuts on one baseline, which carries selection):
+
+| `perch` cut | n | score | t | other |
+|---|---|---|---|---|
+| exact, band 1 (322399-) | 100 | +4.7% | 1.87 | win/loss 59/41 |
+| exact, band 2 (522399-, both sides played) | 100 | 2665.6 -> 2720.1 (+2.0%) | 0.85 | win/loss 57/43, every metric leaning up |
+| **exact, pooled** | 200 | **+3.3%** | **1.93** | CI [-1.5, +176.4]; steps +2.6% (1.79), merges +2.9% (1.85); win/loss 116/84 |
+| **+-10px error on both sides** (622399-) | 100 | 2301.8 -> 2184.0 (**-5.1%**) | **-1.77** | steps -4.0%, merges -4.7%, cascades -4.4%; win/loss 42/58 |
+
+- **Kept.** Not significant in the exact sim even pooled, and it leans the other way by as much under the error.
+  **It is the second tidiness rule with this shape**: `foreign_aim` is flat exact and -7.2% under the error, `perch`
+  is +3.3% exact and -5.1% under the error. Reading the pooled win/loss 116/84 as a sign test would call the exact
+  gain significant; the protocol is the paired t on score, and it is not
 
 ### Split composite terms into sub-terms (2026-08-21)
 
@@ -1064,7 +1137,9 @@ Cost 1.00 → 1.26 s per move (6 late positions, one process).
   **`artifacts/baseline_yvso6_n100.json` stopped being side A on 2026-09-23**, when
   [folding the lookahead](#measured-where-the-frames-of-a-drop-go-and-how-alike-the-lookahead-boards-are-2026-09-23)
   changed the moves (null on score, win/loss 24/26, so different games). Every run that reused it is still valid
-  against the policy of its own day; **a new side A has to be recorded before the next `compare_b_only`**
+  against the policy of its own day. **The new side A for the folded policy is side A of
+`artifacts/ab_pit_off_fold_n100.json`** (seeds 322399-, n=100, cap 400; recorded 2026-09-23 on master 924d2e1 + an
+`_apply_variant` that leaves side A untouched)
 
 **Settled: everything stays exact-aim** (`sim_env.AIM_NOISE_PX` 0, `policy.AIM_SPREAD` 0, 2026-09-15). Every earlier weight
 was tuned in an exact sim, and the error distribution of real play is unmeasured (only the tolerances are known), so ±10 is a
@@ -1265,7 +1340,8 @@ fruit for sitting on the big side even when it is filling the one hollow that ke
 refunds the inversions of **the fruit this move dropped**, and only when it came to rest in a hollow whose walls
 were **already one tier up before the drop** (reading them on the post-drop board would let a fruit count a wall
 it built itself, the loophole `_size_order_exempt` names at move 9 of seed=49140). A refund, not an exemption, so
-the screens can sweep it as its own term. Branch `rung-refund-gate`, unmerged.
+the screens can sweep it as its own term. The code is kept as the tag `archive/rung-refund-gate` (not a branch:
+it is closed, but ~90 lines are not worth rewriting if someone wants to read it).
 
 | Version | band escape | score (n=100) | t | early_score / early_crown |
 |---|---|---|---|---|
@@ -1831,6 +1907,31 @@ for A and 663s/game for B that is **a 10-hour run**. The order of magnitude does
 changed, and not a fresh power calculation on the numbers above. Bring that number, or leave this closed
 ([CLAUDE.md](CLAUDE.md#when-in-doubt-ask-before-touching-anything): overturning a settled decision needs evidence
 and a confirmation first).
+
+**The reopening number, measured on the folded policy (2026-09-23).** Folding made the lookahead run on 3.23 distinct
+boards per move instead of 8, so `HELD_TOP` can be widened at the cost the policy paid before folding. The
+`weight_escape.py` cache keeps every living held candidate's replies, so `HELD_TOP` is analytic from it (469
+positions, seeds 910000-5, every third move, early game included, folded exactly as `choose_x` does). Widening
+never changes the values of the top 8 (same prefix, same fold heads), so a changed pick is always a candidate
+ranked 9th or lower whose two-ply value beats the old best; "wins by > eps" is that margin exceeding the band:
+
+| `HELD_TOP` | lookaheads per move | moves change | **wins by > eps (0.1)** | median margin of the changed |
+|---|---|---|---|---|
+| 8 (committed) | 3.23 | - | - | - |
+| 12 | 4.41 | 1.5% | 1.3% | 8.0 |
+| 16 | 5.65 | 3.6% | **3.4%** | 13.1 |
+| **24** | **8.22** | 5.1% | **4.9%** | **12.0** |
+| all | 12.61 | 6.4% | 6.2% | 15.4 |
+
+- **This is the criterion this section asked for, and it is met on the `HELD_TOP` axis.** 96% of the moves 24
+  changes leave the two-ply band, by a median of 12 eval points -- more than one bury. The third ply was the
+  opposite shape (86% of its changes were swaps inside the band)
+- **24 costs what the policy cost before folding** (8.22 lookaheads against the 8 of the adopted 8/16), so it is
+  a reinvestment of the folding saving, not a new expense
+- **The expected size is still small.** Scaled linearly from the 8/16 calibration (12.5% changed for +9%), 5.1%
+  changed reads about +3.7%, which n=100 cannot resolve (it sees about +-5%); a clean read needs n of order 300.
+  Not A/B'd: overturning this section needs the user's confirmation first (CLAUDE.md)
+- The next-candidate spacing (the "8" of 16/8) is not in the cache and was not measured here
 
 ### Measured and dropped: third-ply expectation (2026-09-11)
 
