@@ -13,8 +13,8 @@ The fit is ridge (closed form, numpy only). Starting linear is because if the ba
 the features are shown to be lacking, and a thicker model would stop at the same place.
 scipy is deliberately not installed, so it is not used.
 
-**Do not use R² as the screen.** R² also penalizes scale mismatch, so for a high-variance
-final return it collapses to 0 even when the ranking is right (measured: R² 0.012 against r 0.286).
+**Do not use R^2 as the screen.** R^2 also penalizes scale mismatch, so for a high-variance
+final return it collapses to 0 even when the ranking is right (measured: R^2 0.012 against r 0.286).
 Only the ranking is used, so correlation is what to look at.
 
 Usage:

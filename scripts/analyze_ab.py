@@ -1,6 +1,6 @@
 """A tool that rereads compare_policy --out dumps to choose a proxy metric.
 
-score is noisy, and speaking to ±100 points needs n≈100. One A/B takes hours,
+score is noisy, and speaking to ±100 points needs n~100. One A/B takes hours,
 which is the bottleneck of improving the policy. So look for 'a metric that captures the same change
 with fewer episodes than score'.
 
