@@ -1768,9 +1768,9 @@ within the threshold, as `value_escape._board_shift` measures; each board then t
   3 seeds × 100 moves).** At 1.0 on the same positions (seeds 642746 / 212721 × 120, memo cleared per call):
   **779 → 400 ms per move (0.51x), same move 229/240 (95.4%)**, matching the screen's 4.3% on other seeds.
   **Not A/B'd yet**; `compare_policy._apply_variant` holds 0.0 vs 1.0. What the A/B has to show is that the
-  4-5% changed moves cost no score, not a gain. Two things to do when adopting: `weight_escape.py` replays the
-  two-ply rule from each board's own replies and will stop at its choose_x check, so it has to fold the same way;
-  and the view_sim blunder check (CLAUDE.md step 2) has not been done
+  4-5% changed moves cost no score, not a gain. `weight_escape.py` folds its replay the same way (it caches the
+  board shifts between held candidates); caches collected before that are refused. The view_sim blunder check
+  (CLAUDE.md step 2) found nothing
 
 ### Adopted: widen the lookahead to 8/16 (2026-09-05)
 
