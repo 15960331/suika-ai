@@ -19,7 +19,7 @@ by the route its own section names.
 | Add a learned V to `choose_x` | **Null** at n=150 | [link](#measured-adding-v-to-choose_x-does-not-move-score-n150-2026-09-12) |
 | Predict how a game ends | **Cannot.** The cheap screens are exhausted | [link](#settled-how-a-game-ends-cannot-be-predicted-the-cheap-screens-are-exhausted-2026-08-30) |
 | Tune an existing penalty weight (raise or cut a multiplier) | **Closed.** No nonzero multiplier escapes the band more than ~12%, and the four highest were A/B'd at n=50 with nothing significant and three leaning negative | [link](#remeasured-through-the-two-ply-decision-2026-09-14) |
-| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). On the folded policy (2026-09-23) `pit` (+2.6%) and `bury_lone` (-0.9%) are null and kept, `corner_pocket` is below an A/B (0.4% band escape), and **`perch` reads +4.7% (t=1.87) with a replication and an error-arena run pending**. Exact-sim nulls on tidiness terms are not deletions: see the error arena | [five](#measured-one-night-of-ab-runs-2026-08-21), [the rest](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
+| Retire a term to simplify: `size_order_pair` / `excess_same` / `valley_grow` / `center` / `size_order_ideal` (2026-08-21), `foreign_aim` / `merge_big_side` / `bury` (2026-09-20) | **Keep, all eight.** Every cut is null on score; the five old ones and `merge_big_side` / `bury` lean negative, and `foreign_aim` is dead flat on score while the early pile stands 6.5% taller without it (t=-6.96). On the folded policy (2026-09-23) `pit` (+2.6%) and `bury_lone` (-0.9%) are null and kept, `corner_pocket` is below an A/B (0.4% band escape), and **`perch` is +3.3% exact (t=1.93, n=200, not significant) but -5.1% under a +-10px error (t=-1.77)**, so kept. Exact-sim nulls or gains on tidiness terms are not deletions: measure the cut under the error | [five](#measured-one-night-of-ab-runs-2026-08-21), [the rest](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20) |
 | Continuous corner and height terms | **Dropped.** Candidates differ by fractions of a px | [link](#measured-and-dropped-continuous-corner-and-height-terms-2026-09-05) |
 | Penalize a landing walled off from the partner | **Dropped** | [link](#measured-and-dropped-landing-walled-off-from-the-partner-2026-08-30) |
 | Make a bury with type gap 1 cheaper | **Dropped** | [link](#measured-and-dropped-making-a-bury-with-type-gap-1-cheaper-2026-08-23) |
@@ -391,6 +391,16 @@ n=1, and all this one game can say is "it was on the floor when it formed".
 What to look at is the path that loses the corner floor through cascade recoil, and the watermelon leaving the corner through merge recoil.
 
 ## Open tasks
+
+**Policy (2026-09-24)**
+- **Widen `HELD_TOP` to 24 and A/B it at n of order 300.** It costs what the policy paid before folding, and 96% of
+  the moves it changes leave the two-ply band by a median of 12 points (the reopening number of
+  [Won't do: widen the search further](#wont-do-widen-the-search-further-168-and-beyond-2026-09-16)). Expected
+  about +3-4%, which n=100 cannot see. Overturns a Won't-do, so it waits for the user's go
+- **Decide which arena judges tidiness rules.** Two rules (`foreign_aim`, `perch`) are flat or slightly positive to
+  cut in the exact sim and cost 5-7% to cut under a +-10px error
+  ([the error arena](#measured-the-foreign_aim-threshold-and-its-removal-2026-09-20)). Live play has release error
+  of an unmeasured size, so an exact-sim-only verdict on such a rule answers a question live play does not ask
 
 **Sim fidelity**
 - **Fruits on a flat floor never stop rolling in the sim**, so 12.8% of drops run to `MAX_STEPS` and the board is
@@ -888,7 +898,8 @@ twice, on independent seeds and two versions of the policy (not pooled: differen
   cut is dead flat in the exact sim (+0.6%, 50/50) and costs 7% the moment releases are imprecise. **A verdict
   of "null in the exact sim" on such a term is a verdict about an arena live play is not in**
 - **This bears on every cut measured in the exact sim**, including those of 2026-09-20/23 below, and on any
-  deletion: **before deleting a rule because its exact-sim cut is null or positive, measure the cut under the error**
+  deletion: **before deleting a rule because its exact-sim cut is null or positive, measure the cut under the error**.
+  `perch` below is the second case: +3.3% exact, -5.1% under the error
 
 **Measured: the other terms that had never been cut (n=100 each, 2026-09-20/21).** Same protocol and seeds,
 side A `baseline_yvso6_n100.json` (side A of the pre-folding policy; see the baseline note under
@@ -921,11 +932,20 @@ the folded policy** (`artifacts/ab_pit_off_fold_n100.json`); `perch` and `bury_l
 | `bury_lone` (15 -> 0) | 6.0% | 2565.9 -> 2543.4 (-0.9%) | -0.33 | `early_score` +0.8% (t=2.28) and `early_crown` +1.4% (t=3.34) significant, win/loss 52/48 |
 
 - **`pit` and `bury_lone` keep their place** (null; `bury_lone`'s early columns say it changes the early game)
-- **`perch` leans positive on every metric**, which CLAUDE.md asks to settle on the spot rather than fold: a
-  replication band (n=100, fresh seeds 522399) was declared before running, pooled n=200 reported whichever way,
-  **plus the same cut under the +-10px error** (n=100, seeds 622399), because the `foreign_aim` result above says an
-  exact-sim gain from deleting a tidiness rule can be a loss in live play. Results below when they land
-- It is the best of three cuts run on one baseline, so +4.7% at t=1.87 carries selection; the fresh band is the test
+- **`perch` leaned positive on every metric**, so a replication band and the same cut under the +-10px error were
+  declared before running (it was also the best of three cuts on one baseline, which carries selection):
+
+| `perch` cut | n | score | t | other |
+|---|---|---|---|---|
+| exact, band 1 (322399-) | 100 | +4.7% | 1.87 | win/loss 59/41 |
+| exact, band 2 (522399-, both sides played) | 100 | 2665.6 -> 2720.1 (+2.0%) | 0.85 | win/loss 57/43, every metric leaning up |
+| **exact, pooled** | 200 | **+3.3%** | **1.93** | CI [-1.5, +176.4]; steps +2.6% (1.79), merges +2.9% (1.85); win/loss 116/84 |
+| **+-10px error on both sides** (622399-) | 100 | 2301.8 -> 2184.0 (**-5.1%**) | **-1.77** | steps -4.0%, merges -4.7%, cascades -4.4%; win/loss 42/58 |
+
+- **Kept.** Not significant in the exact sim even pooled, and it leans the other way by as much under the error.
+  **It is the second tidiness rule with this shape**: `foreign_aim` is flat exact and -7.2% under the error, `perch`
+  is +3.3% exact and -5.1% under the error. Reading the pooled win/loss 116/84 as a sign test would call the exact
+  gain significant; the protocol is the paired t on score, and it is not
 
 ### Split composite terms into sub-terms (2026-08-21)
 
