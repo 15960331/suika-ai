@@ -460,6 +460,19 @@ got buried here. Read this section before reporting numbers.
   To see a difference, work **per policy** (`compare_policy.py`) instead of per position
 - Do not fix seeds (omitting `--seed` makes them random). Reusing fixed seeds makes a chance collapse
   easy to misread as "reproduced". Compare changes paired on the same seeds
+- **The draw sequence does not predict score, so no covariate can buy power (2026-09-23).** Draws depend on the
+  seed alone (`SimEnv.rng`), so a statistic of them would be a free CUPED-style covariate if it explained anything.
+  Over every saved A/B row (6946 games, 85 policy groups, 1398 seeds, score z-scored within group; ridge on the
+  type shares of the first 50 / 100 / 200 draws, their mean type and the same-type repeat rate; 5-fold CV **by seed**):
+  **out-of-sample R^2 is 0.010 for score** (0.093 for steps). The cherry share of the first 100 draws, suspected at
+  n=20 in [the corner watermelon traces](#the-draws-do-not-decide-corner-watermelons), correlates **-0.013** with
+  score. **Score variance is the trajectory's chaos, not the draws** -- the same thing pairing's r=0.125 (median of
+  42 A/B files) says. There is no cheap variance reduction left to find on the seed side
+- **Score is survival, and survival has no early-death tail (2026-09-23).** On 1300 games of the current policy
+  family (seven n=100 A/B files, both sides): score = 11.25 x steps - 284 at **r=0.974**; steps 5% / 50% / 95% =
+  193 / 259 / 327, with no second mode below. Raising the worst 30% of games to the median would add only 7.1%.
+  **Games end by filling the box at a steady rate, not by rare accidents**, so a change that avoids rare
+  catastrophes has little to gain, and one that slows the fill on every move is what moves the mean
 
 The measuring procedures themselves (how to plug in an A/B is in [CLAUDE.md](CLAUDE.md#when-touching-the-policy-or-training),
 comparisons that do not dirty the working tree are in [git in CLAUDE.md](CLAUDE.md#git)) live there.
