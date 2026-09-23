@@ -1767,8 +1767,11 @@ within the threshold, as `value_escape._board_shift` measures; each board then t
 - **Built as `policy.LOOKAHEAD_FOLD_PX`, default 0.0 (identical boards only = byte-identical to before, checked over
   3 seeds × 100 moves).** At 1.0 on the same positions (seeds 642746 / 212721 × 120, memo cleared per call):
   **779 → 400 ms per move (0.51x), same move 229/240 (95.4%)**, matching the screen's 4.3% on other seeds.
-  **Not A/B'd yet**; `compare_policy._apply_variant` holds 0.0 vs 1.0. What the A/B has to show is that the
-  4-5% changed moves cost no score, not a gain. `weight_escape.py` folds its replay the same way (it caches the
+  **A/B at n=50 (0.0 vs 1.0, seeds 61073-61122, `--max-steps 400`, 4 workers): null on every metric**, as a speed
+  change should be. score 2600 → 2610 (+0.4%, t=0.10, 95% CI [-185, +204] = -7.1% to +7.9%), steps +0.1%,
+  merges +0.3%, cascades -0.4%, max_type -0.4% (t=-0.42), early_score -0.2% (t=-0.83), win/loss 24/26.
+  Wall time A 4952 s → B 2099 s (0.42x). Read as non-inferiority, not as "no effect": the CI rules out a loss
+  larger than ~7%, and the required n for ±100 points is ~181. `weight_escape.py` folds its replay the same way (it caches the
   board shifts between held candidates); caches collected before that are refused. The view_sim blunder check
   (CLAUDE.md step 2) found nothing
 
