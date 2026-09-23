@@ -438,3 +438,31 @@ def test_landed_xy_uses_real_position_when_only_unrelated_pair_merged() -> None:
     est_y = land_y(fruits, drop_x, orange_r)
     assert math.hypot(land_x - drop_x, land_y_ - est_y) > 50.0
 
+
+def test_repeated_drop_returns_equal_but_independent_boards() -> None:
+    # The memo must not hand two callers the same objects: SimEnv keeps the board it gets as its state.
+    r = fruit_radius(2)
+    base = (Fruit(type=2, x=120, y=NORMALIZED_HEIGHT - r, radius=r, confidence=90),)
+    first = simulate_drop_held(base, 3, 150.0)
+    first[0][0].x += 50.0
+    first[2].append(99)
+    second = simulate_drop_held(base, 3, 150.0)
+    assert second[0][0].x == first[0][0].x - 50.0
+    assert 99 not in second[2]
+    assert second[0] is not first[0]
+
+
+def test_physics_constant_change_is_not_served_from_the_memo() -> None:
+    # An A/B with --workers 1 runs both sides in one process, so a physics variant must see its own drops.
+    from src.sim import sim_physics
+
+    saved = sim_physics.MAX_STEPS
+    before = simulate_drop((), 0, 200.0)
+    try:
+        # Cut off a few frames after release, the fruit is still in the air.
+        sim_physics.MAX_STEPS = 5
+        cut = simulate_drop((), 0, 200.0)
+    finally:
+        sim_physics.MAX_STEPS = saved
+    assert cut[0][0].y < before[0][0].y - 100.0
+    assert simulate_drop((), 0, 200.0) == before

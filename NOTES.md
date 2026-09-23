@@ -1708,6 +1708,12 @@ for 4.43ms, and reading `_all_quiet` from the back and similar changes gave 3.86
   functions directly (`sim_physics._cp`) took a move from 990-996ms → 821-851ms single-thread
   (2 seeds × 60 moves, twice), byte-identical over 3 seeds × 150 moves. After it, `cpSpaceStep` is 44%,
   the quiet gate 21%, the scan 16%. pymunk is pinned because this reads its private internals
+- **Memoizing `simulate_drop_held` saves only ~5%** (2026-09-23). A drop is a pure function of the board, the type
+  and the column, so repeats are served from a memo: `SimEnv.step` replaying the chosen column, and the next
+  lookahead on the chosen board asking for columns the following move's held candidates ask for again. Only
+  5.6% of calls hit (1 seed × 60 moves), 739 → 702ms per move, byte-identical over 3 seeds × 100 moves.
+  **Do not expect more from caching**: the next lookahead runs on 8 boards of which only one is played, and the
+  held grid (12px) meets the next grid (16px) only every 48px
 - **Python 3.14 alone is worth ~5%** (990 → 946ms, byte-identical, pytest and dxcam fine on 3.14), and ~23%
   together with the direct C calls. Not adopted yet: it needs the venv rebuilt, numpy 2.2 → 2.5 and the
   global ruff / basedpyright / vulture moved along

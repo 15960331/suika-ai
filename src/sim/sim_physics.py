@@ -57,6 +57,23 @@ SCAN_SPEED_MARGIN = 60.0
 # drift from the estimate's premise (speed only increases through gravity).
 MAX_SCAN_SKIP = 16
 
+# --- Memo of simulate_drop_held ---
+# A drop is a pure function of the board (type, x, y in order), the type and the column, and the same drop is asked
+# for more than once: SimEnv.step replays the column choose_x just scored, and the next lookahead on the chosen board
+# scores columns that the following move's held candidates ask for again. A move makes a few hundred calls, so
+# this holds a few moves; anything older is never asked for again.
+DROP_CACHE_SIZE = 2048
+_DROP_CACHE: dict[
+    tuple[tuple[tuple[int, float, float], ...], int, float, tuple[float, ...]],
+    tuple[
+        tuple[tuple[int, float, float, float, float], ...],
+        int,
+        tuple[int, ...],
+        bool,
+        tuple[int, float, float, float, float] | None,
+    ],
+] = {}
+
 # Moment of inertia per type (_add_fruit). With mass 1.0 it is a function of radius only, so it can be reused.
 _MOMENTS: dict[int, float] = {}
 
@@ -220,17 +237,50 @@ def simulate_drop_held(
     comes out directly (`landed_xy` switches to a geometric estimate once held disappears, so
     where a merge went cannot be read from there). None when it grew into a watermelon and disappeared.
     """
-    drop = _Drop(fruits, fruit_type, x)
-    for _ in range(MAX_STEPS):
-        if drop.frame():
-            break
+    key = (tuple((f.type, f.x, f.y) for f in fruits), fruit_type, x, _physics_constants())
+    hit = _DROP_CACHE.get(key)
+    if hit is None:
+        drop = _Drop(fruits, fruit_type, x)
+        for _ in range(MAX_STEPS):
+            if drop.frame():
+                break
+        lineage = _lineage_fruit(drop.bodies)
+        hit = (
+            tuple(_fruit_fields(f) for f in _export_fruits(drop.bodies)),
+            drop.merges,
+            tuple(drop.merge_types),
+            drop.held_merged,
+            None if lineage is None else _fruit_fields(lineage),
+        )
+        if len(_DROP_CACHE) >= DROP_CACHE_SIZE:
+            # Insertion order: the oldest entry goes, which is a drop from an earlier move.
+            del _DROP_CACHE[next(iter(_DROP_CACHE))]
+        _DROP_CACHE[key] = hit
+    after, merges, merge_types, held_merged, lineage_fields = hit
+    # Fresh objects every call: Fruit is mutable and callers keep the board (SimEnv holds it as its state).
     return (
-        _export_fruits(drop.bodies),
-        drop.merges,
-        drop.merge_types,
-        drop.held_merged,
-        _lineage_fruit(drop.bodies),
+        [Fruit(*fields) for fields in after],
+        merges,
+        list(merge_types),
+        held_merged,
+        None if lineage_fields is None else Fruit(*lineage_fields),
     )
+
+
+def _physics_constants() -> tuple[float, ...]:
+    """The module constants a drop depends on, as part of the memo key.
+
+    An A/B rewrites module attributes at run time (`compare_policy._apply_variant`), and with `--workers 1`
+    both sides run in one process. Keying on these keeps a physics variant from being served side A's drops.
+    """
+    return (
+        DT, SUBSTEPS, MAX_STEPS, GRAVITY, DROP_START_Y, SLEEP_FRAMES, SLEEP_VEL, SLEEP_ANG,
+        SLEEP_DRIFT, SCAN_SPEED_MARGIN, MAX_SCAN_SKIP,
+    )
+
+
+def _fruit_fields(f: Fruit) -> tuple[int, float, float, float, float]:
+    return f.type, f.x, f.y, f.radius, f.confidence
 
 
 class _Drop:
