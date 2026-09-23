@@ -4,8 +4,9 @@ The ranker is already a conditional logit over the candidates of a position, so 
 as it stands: pi(x) = softmax(w . z(x) / temp) over the post-drop features of each candidate. That makes
 REINFORCE nineteen numbers wide, with no framework and no value network.
 
-NOTES 'Planned: RL (REINFORCE)' gates this on a student that imitates the teacher and scores near it;
-'What the student is missing is the second ply, not fidelity' is where that was reached (77% of bootstrap).
+RL waited on a student that imitates the teacher and scores near it; NOTES 'What the student is missing is
+the second ply, not fidelity' is where that was reached (77% of bootstrap). The line is closed:
+NOTES 'Measured and closed: REINFORCE on the linear ranker'.
 The reward is the real game's score, per the Training section -- dense penalties are not rewards.
 
 Usage:

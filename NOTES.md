@@ -71,7 +71,6 @@ by the route its own section names.
 - [The two-ply band mostly holds a single board](#measured-the-two-ply-band-mostly-holds-a-single-board-2026-09-13) ← why board features cannot order the band
 - [Ranking candidates by their own post-drop features breaks the BC ceiling](#measured-ranking-candidates-by-their-own-post-drop-features-breaks-the-bc-ceiling-2026-09-16) ← **the one line that opened**; late game 4.4x control against the old student's 1.4x
 - [REINFORCE on the linear ranker](#measured-and-closed-reinforce-on-the-linear-ranker-2026-09-17) ← closed: a consistent gradient, and no step along it helps
-- [Planned: RL (REINFORCE)](#planned-rl-reinforce)
 
 ## Current approach: fixed-point observation of seed 642746 (2026-08-19)
 
@@ -158,19 +157,10 @@ is by definition also counted by `_pit_penalty`. Measured, of the 12169 fruits p
 20.3% overlap, and per candidate 34.9% are nonzero in both. 80% are shapes only pit sees, but
 **when tuning weights, know that the two add up**.
 
-### Status: one game after the fall calibration (2026-08-20)
-
-After calibrating `GRAVITY`, seed 642746 **dies at move 209** (269 moves before calibration).
-The following are deterministic quantities of this one game, not score.
-
-- **The cause of death is being stuck, not suicide.** 10 positions contain at least one lethal candidate, but
-  **there are 0 moves where a lethal move was chosen while a surviving move existed**. At the last move, 209, all 37 candidates are lethal
-- **Getting stuck comes in one move.** Surviving candidates go 51/56 at move 207 → 50/61 at 208 → **0/37** at 209.
-  Before calibration they were whittled down over 10 moves; now there is slack right up to the end and then a sudden drop
-
 ### Won't do: deepen the lethal filter to two plies (2026-08-20)
 
-The idea of discarding, before eval, surviving candidates where "wherever next is dropped, the game dies". On the game above,
+The idea of discarding, before eval, surviving candidates where "wherever next is dropped, the game dies". On seed 642746
+after the `GRAVITY` calibration (it dies stuck at move 209, never by choosing a lethal move while a living one exists),
 **of 10 dangerous positions, 0 have candidates split by being stuck on the second move**.
 At move 208, **all 50 surviving candidates are stuck on the second move**, so there is no room to choose at all.
 
@@ -1965,7 +1955,7 @@ control on the same positions.
 - **Top magnitudes**: `fruit_count`, `perch`, `excess_same`, `size_order_pair`, `mean_height`, all negative
 - **This ranker is not a speedup.** Its features are post-drop, so it needs `simulate_drop` per candidate just
   as the teacher does. What it buys is a student that can actually imitate the teacher's ordering, which is the
-  gate [RL](#planned-rl-reinforce) was waiting on
+  gate RL was waiting on (→[REINFORCE on the linear ranker](#measured-and-closed-reinforce-on-the-linear-ranker-2026-09-17))
 - **The teacher in this data is stale**: `value_100ep.npz` was collected 2026-08-30, before
   [y-aware valleys + size order 6.0](#adopted-y-aware-valleys--size_order_pair_weight-60-2026-09-14). The
   conclusion is about feature design, so it should survive, but recollect before building on the numbers
@@ -2030,7 +2020,7 @@ lookahead at all:
 - **The ranker beats the one-ply teacher by 4.3%**, so the static post-drop features do carry some of what the
   lookahead sees -- but only **12% of its value**
 - **So a one-ply student is capped near 77%** however well it imitates. Closing the rest means giving it the
-  search or letting [RL](#planned-rl-reinforce) find what the search finds. Do not spend more on the fit
+  search or letting RL find (→[closed](#measured-and-closed-reinforce-on-the-linear-ranker-2026-09-17)) what the search finds. Do not spend more on the fit
 
 **Measured and dropped: the ranker as a leaf value in the two-ply search (2026-09-17).** If a one-ply student
 is capped by the missing lookahead, the other direction is to keep the teacher's search and put the ranker at
@@ -2304,12 +2294,3 @@ split by a median of about 0.0005 in normalized units, roughly 0.2px. Only `size
   moved score here was search ([8/16](#adopted-widen-the-lookahead-to-816-2026-09-05))
 - **The learned value route is closed** for this policy. Reopen it only with something that changes which candidates
   reach the band, not how the band is ordered
-
-## Planned: RL (REINFORCE)
-
-*The BC -> REINFORCE line. A different road from the value function above; both are alive.*
-
-- Still too early. Plain REINFORCE easily breaks things when BC is shallow (confirmed in the past)
-- Condition for adding it: `match` fairly high (roughly 60–70%+) and the student's `score` close to bootstrap
-- How: only a short fine-tune after BC finishes (e.g. `--episodes 50 --lr 0.002`). Off by default
-- Until then, thickening BC (collection size, epochs) comes first
