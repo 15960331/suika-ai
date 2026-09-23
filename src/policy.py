@@ -44,10 +44,10 @@ HELD_TOP = 8
 NEXT_CANDIDATE_STEP = 16.0
 # Boards of `lookahead_top` whose fruits all match within this many px share one next lookahead (the reply of the
 # one with the higher held eval). The 8 boards are ~3.6 distinct at 1 px, so the lookahead, 86% of a move, runs on
-# fewer than half of them, while boards 0.5 px apart can get replies 39 apart: below ~1 px the reply is physics
-# jitter, not a property of the board (NOTES 'Where the frames of a drop go'). 0.0 folds only identical boards,
-# which is the unfolded policy exactly.
-LOOKAHEAD_FOLD_PX = 0.0
+# fewer than half of them and a move takes half the time. Boards 0.5 px apart can get replies 39 apart: below ~1 px
+# the reply is physics jitter, not a property of the board, and the A/B was null on every metric
+# (NOTES 'Where the frames of a drop go'). 0.0 folds only identical boards, i.e. no folding.
+LOOKAHEAD_FOLD_PX = 1.0
 # Uniform spacing of held candidates. Coarser puts the spot directly above a dangerous pile among the candidates, so do not raise it
 # (test_avoids_dangerous_tall_stack failed at 20). The per-move budget is put on the lookahead side
 # (`HELD_TOP`), so this is not the place to cut for speed.

@@ -1032,8 +1032,3 @@ def test_near_identical_lookahead_boards_share_one_reply(monkeypatch) -> None:
     assert looked[-1] == 3
     # The head and a board unlike the others keep their own reply.
     assert (folded[0], folded[2]) == (exact[0], exact[2])
-
-
-def test_lookahead_folding_is_off_by_default() -> None:
-    """Folding changes moves; it stays at identical boards only until an A/B says otherwise."""
-    assert pol.LOOKAHEAD_FOLD_PX == 0.0

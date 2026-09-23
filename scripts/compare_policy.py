@@ -84,10 +84,6 @@ def _apply_variant(enabled: bool) -> None:
     To plug in a learned value function, use VALUE_MODEL / VALUE_WEIGHT of `src.policy`.
     The λ scale comes from `scripts/value_escape.py` (the fraction escaping the band).
     """
-    # Pending: fold near-identical lookahead boards (NOTES 'Where the frames of a drop go').
-    from src import policy
-
-    policy.LOOKAHEAD_FOLD_PX = 1.0 if enabled else 0.0
 
 
 def _episode(
