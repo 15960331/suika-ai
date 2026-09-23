@@ -1764,7 +1764,13 @@ within the threshold, as `value_escape._board_shift` measures; each board then t
 - **Boards within 0.5 px can still get replies up to 39 apart** (p90 0.06, max 39.5). The reply is chaotic in
   sub-px differences of the board, so today's pick among near-identical boards is partly decided by physics jitter.
   "Escapes the band" above is measured against those jittered values, so it overstates what folding loses
-- Not built or A/B'd yet. Folding at 0.5-1 px halves the move for 3-4% changed moves
+- **Built as `policy.LOOKAHEAD_FOLD_PX`, default 0.0 (identical boards only = byte-identical to before, checked over
+  3 seeds × 100 moves).** At 1.0 on the same positions (seeds 642746 / 212721 × 120, memo cleared per call):
+  **779 → 400 ms per move (0.51x), same move 229/240 (95.4%)**, matching the screen's 4.3% on other seeds.
+  **Not A/B'd yet**; `compare_policy._apply_variant` holds 0.0 vs 1.0. What the A/B has to show is that the
+  4-5% changed moves cost no score, not a gain. Two things to do when adopting: `weight_escape.py` replays the
+  two-ply rule from each board's own replies and will stop at its choose_x check, so it has to fold the same way;
+  and the view_sim blunder check (CLAUDE.md step 2) has not been done
 
 ### Adopted: widen the lookahead to 8/16 (2026-09-05)
 
