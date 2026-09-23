@@ -889,6 +889,13 @@ side A `baseline_yvso6_n100.json` (side A of the pre-folding policy; see the bas
 terms cut in 2026-08-21. `bury`'s `early_score` comes out identical to the last digit, so the term does nothing
 in the first 30 moves at all. **Still never cut: `bury_lone`, `perch`, `pit`, `corner_pocket`.**
 
+**`corner_pocket` is below what an A/B can see (2026-09-23).** On the folded policy (`weight_escape.py`, 469
+positions) cutting it changes 1.9% of moves and **0.4% leave the two-ply band**, so no A/B was run: at that size
+its removal is a no-op for score measurement, not evidence it is dead. The shape it guards is the rare, decisive
+one of [the corner watermelon path](#the-floor-is-lost-on-cascade-moves), which no screen here can weigh.
+`pit` 9.2%, `bury_lone` 6.0% and `perch` 3.4% escape at x0.00 on the same positions; their cuts were A/B'd the
+same night (results below when they land).
+
 ### Split composite terms into sub-terms (2026-08-21)
 
 Of the 7 terms in the table above, `size_order` and `big_layout` are **sums of two rules of different nature**,
@@ -1844,6 +1851,31 @@ for A and 663s/game for B that is **a 10-hour run**. The order of magnitude does
 changed, and not a fresh power calculation on the numbers above. Bring that number, or leave this closed
 ([CLAUDE.md](CLAUDE.md#when-in-doubt-ask-before-touching-anything): overturning a settled decision needs evidence
 and a confirmation first).
+
+**The reopening number, measured on the folded policy (2026-09-23).** Folding made the lookahead run on 3.23 distinct
+boards per move instead of 8, so `HELD_TOP` can be widened at the cost the policy paid before folding. The
+`weight_escape.py` cache keeps every living held candidate's replies, so `HELD_TOP` is analytic from it (469
+positions, seeds 910000-5, every third move, early game included, folded exactly as `choose_x` does). Widening
+never changes the values of the top 8 (same prefix, same fold heads), so a changed pick is always a candidate
+ranked 9th or lower whose two-ply value beats the old best; "wins by > eps" is that margin exceeding the band:
+
+| `HELD_TOP` | lookaheads per move | moves change | **wins by > eps (0.1)** | median margin of the changed |
+|---|---|---|---|---|
+| 8 (committed) | 3.23 | - | - | - |
+| 12 | 4.41 | 1.5% | 1.3% | 8.0 |
+| 16 | 5.65 | 3.6% | **3.4%** | 13.1 |
+| **24** | **8.22** | 5.1% | **4.9%** | **12.0** |
+| all | 12.61 | 6.4% | 6.2% | 15.4 |
+
+- **This is the criterion this section asked for, and it is met on the `HELD_TOP` axis.** 96% of the moves 24
+  changes leave the two-ply band, by a median of 12 eval points -- more than one bury. The third ply was the
+  opposite shape (86% of its changes were swaps inside the band)
+- **24 costs what the policy cost before folding** (8.22 lookaheads against the 8 of the adopted 8/16), so it is
+  a reinvestment of the folding saving, not a new expense
+- **The expected size is still small.** Scaled linearly from the 8/16 calibration (12.5% changed for +9%), 5.1%
+  changed reads about +3.7%, which n=100 cannot resolve (it sees about +-5%); a clean read needs n of order 300.
+  Not A/B'd: overturning this section needs the user's confirmation first (CLAUDE.md)
+- The next-candidate spacing (the "8" of 16/8) is not in the cache and was not measured here
 
 ### Measured and dropped: third-ply expectation (2026-09-11)
 
