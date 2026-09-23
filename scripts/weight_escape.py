@@ -46,6 +46,9 @@ MULTIPLIERS = (0.0, 0.25, 0.5, 2.0, 4.0)
 # size-order breaks were decided by it; NOTES 'What decides size-order breaks'). Only `--ply both` applies.
 KEYS = ("score", *SWEEP_KEYS, "valley_grow", "next")
 LATE_STEP = 60
+# Board shifts kept per position. Above any fold threshold worth trying (the screen stopped at 5 px); the rest are
+# dropped so the cache does not hold every pair.
+_SHIFT_KEEP_PX = 5.0
 
 Parts = dict[str, float]
 
@@ -69,6 +72,9 @@ class Position:
     # of the band while no multiplier moves 3%, so only its definition is left to measure, and a multiplier
     # sweep cannot see a definition (NOTES 'Remeasured through the two-ply decision').
     aim: list[tuple[float, bool] | None]
+    # `policy.board_shift` from held board i to j, for the pairs within `_SHIFT_KEEP_PX`, so the sweep folds the top
+    # the way `choose_x` does (`policy.LOOKAHEAD_FOLD_PX`) whichever candidates a multiplier pulls into it.
+    shifts: dict[tuple[int, int], float]
 
 
 def _position(obs: Observation, seed: int, step: int) -> Position | None:
@@ -116,8 +122,16 @@ def _position(obs: Observation, seed: int, step: int) -> Position | None:
     aim = [
         pen.foreign_aim_geometry(before, hx, obs.held_type, held_r) for _e, hx, _a, _s in ranked
     ]
+    boards = [after for _e, _x, after, _s in ranked]
+    shifts: dict[tuple[int, int], float] = {}
+    for i, a in enumerate(boards):
+        for j, b in enumerate(boards):
+            if i != j:
+                shift = pol.board_shift(a, b)
+                if shift is not None and shift <= _SHIFT_KEEP_PX:
+                    shifts[(i, j)] = shift
     pos = Position(
-        seed, step, held, replies, obs.next_type is not None, -1, len(obs.fruits), crown, aim
+        seed, step, held, replies, obs.next_type is not None, -1, len(obs.fruits), crown, aim, shifts
     )
     pick = _choose(pos, "score", 1.0, "both")
     xs = [hx for _e, hx, _a, _s in ranked]
@@ -144,13 +158,28 @@ def _values(pos: Position, key: str, mult: float, ply: str) -> dict[int, float]:
     for i in top:
         best = 0.0
         if pos.has_next:
-            rows = pos.replies[i]
+            rows = pos.replies[_fold_head(pos, top, i)]
             if rows is None:
                 raise SystemExit("a dying candidate reached the top while living ones exist")
             if rows:
                 best = max(t + p.get(key, 0.0) * (next_mult - 1.0) for t, p in rows)
         values[i] = evals[i] + discount * best
     return values
+
+
+def _fold_head(pos: Position, top: list[int], i: int) -> int:
+    """The candidate whose reply `choose_x` gives candidate i: the same greedy as `policy._fold_boards`."""
+    heads: list[int] = []
+    for j in top:
+        head = next(
+            (h for h in heads if pos.shifts.get((h, j), float("inf")) <= pol.LOOKAHEAD_FOLD_PX), None
+        )
+        if head is None:
+            heads.append(j)
+            head = j
+        if j == i:
+            return head
+    raise ValueError(f"{i} is not in the top")
 
 
 def _choose(pos: Position, key: str, mult: float, ply: str) -> int | None:
@@ -193,8 +222,10 @@ def main() -> None:
     n = len(table)
     # A cache from before these columns unpickles without them and the fields have no defaults, so this
     # says which it is instead of failing deep in a sweep that reads one.
-    if table and not (hasattr(table[0], "fruits") and hasattr(table[0], "aim")):
-        raise SystemExit(f"{args.positions} predates the fullness or aim columns; collect into a new path")
+    if table and not all(hasattr(table[0], name) for name in ("fruits", "aim", "shifts")):
+        raise SystemExit(
+            f"{args.positions} predates the fullness, aim or board-shift columns; collect into a new path"
+        )
     late = sum(1 for p in table if p.step >= LATE_STEP)
     bands = []
     for p in table:
