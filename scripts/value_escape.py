@@ -4,7 +4,7 @@ A different role from `band_escape.py`. That one cuts the band on the **first-pl
 ranks `HELD_TOP` candidates by the two-ply value (held eval + `NEXT_DISCOUNT` × best next),
 so looking at the first-ply band does not show the current policy's band
 (→NOTES 'Measured and dropped: third-ply expectation'). Here the same 8 are
-reordered by Q = two-ply value + λ·V(post-drop board), reporting **the fraction escaping the band** per λ.
+reordered by Q = two-ply value + λ×V(post-drop board), reporting **the fraction escaping the band** per λ.
 
 Escaping the band is only a necessary condition (the learned V that escaped 18.9% was also null at n=150).
 So two things are reported before the λ sweep:
